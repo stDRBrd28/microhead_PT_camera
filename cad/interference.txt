@@ -1,0 +1,21 @@
+== static interference (volume > 0.002 mm^3) ==
+
+== tilt sweep: head vs yoke / drive parts ==
+tilt  -90 deg : clear
+tilt  -75 deg : clear
+tilt  -60 deg : clear
+tilt  -45 deg : clear
+tilt  -30 deg : clear
+tilt  -15 deg : clear
+tilt   +0 deg : clear
+tilt  +15 deg : clear
+tilt  +30 deg : clear
+tilt  +45 deg : clear
+tilt  +60 deg : clear
+tilt  +75 deg : clear
+tilt  +90 deg : clear
+
+overall bbox: x -21.0..21.0  y -24.0..21.0  z -47.5..20.6
+head_shell   9.6 x 11.3 x 12.0 mm
+yoke         21.8 x 10.4 x 13.8 mm
+base_housing 42.0 x 42.0 x 47.5 mm

@@ -1,0 +1,100 @@
+# -*- coding: utf-8 -*-
+"""
+Regenerate the HAT project and every output in out/:
+  ERC / DRC reports (json), schematic PDF, placement drawings (PDF), 3D renders (PNG),
+  BOM (CSV, grouped), footprint positions (CSV).
+Run:  "C:/Program Files/KiCad/10.0/bin/python.exe" make_outputs.py
+Exit code 1 if ERC or DRC (excluding not-yet-routed connections) reports anything.
+"""
+import csv
+import collections
+import json
+import os
+import subprocess
+import zipfile
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import hat_design as D                                   # noqa: E402
+
+KCLI = os.environ.get("KICAD_CLI", "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe")
+OUT = os.path.join(HERE, "out")
+SCH = os.path.join(HERE, "microptz_hat.kicad_sch")
+PCB = os.path.join(HERE, "microptz_hat.kicad_pcb")
+
+
+def run(*args):
+    r = subprocess.run([KCLI] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode not in (0, 5):          # 5 = violations found (ERC/DRC with --exit-code-violations)
+        print(r.stdout, r.stderr)
+        raise SystemExit("kicad-cli failed: %s" % " ".join(args[:3]))
+    return r
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "gen_kicad.py")], check=True)
+    # hand routes + via fan-out + Freerouting for the rest (see route_hat.py)
+    subprocess.run([sys.executable, os.path.join(HERE, "route_hat.py")], check=True)
+
+    run("sch", "erc", "--format", "json", "--severity-all", "-o", os.path.join(OUT, "erc.json"), SCH)
+    run("pcb", "drc", "--format", "json", "--severity-all", "--schematic-parity", "--refill-zones",
+        "-o", os.path.join(OUT, "drc.json"), PCB)
+    erc = json.load(open(os.path.join(OUT, "erc.json"), encoding="utf-8"))
+    drc = json.load(open(os.path.join(OUT, "drc.json"), encoding="utf-8"))
+    erc_v = [v for s in erc.get("sheets", []) for v in s.get("violations", [])]
+    drc_v = drc.get("violations", []) + drc.get("schematic_parity", [])
+    unrouted = len(drc.get("unconnected_items", []))
+    print("ERC: %d   DRC: %d   parity: %d   unrouted: %d"
+          % (len(erc_v), len(drc.get("violations", [])), len(drc.get("schematic_parity", [])), unrouted))
+    for v in erc_v + drc_v:
+        print("  ", v["severity"], v["type"], v["description"])
+
+    run("sch", "export", "pdf", "-o", os.path.join(OUT, "microptz_hat_schematic.pdf"), SCH)
+    run("pcb", "export", "pdf", "--mode-single", "--layers", "Edge.Cuts,F.Fab,F.CrtYd,User.Comments,F.Cu",
+        "--sketch-pads-on-fab-layers", "--include-border-title", "--scale", "0", "--exclude-value",
+        "-o", os.path.join(OUT, "microptz_hat_placement_top.pdf"), PCB)
+    run("pcb", "export", "pdf", "--mode-single", "--layers", "Edge.Cuts,B.Fab,B.CrtYd,B.Cu",
+        "--sketch-pads-on-fab-layers", "--include-border-title", "--scale", "0", "--mirror",
+        "-o", os.path.join(OUT, "microptz_hat_placement_bottom.pdf"), PCB)
+    for side in ("top", "bottom"):
+        run("pcb", "render", "--side", side, "--width", "1600", "--height", "800", "--zoom", "1.55",
+            "--quality", "high", "--background", "opaque", "-o", os.path.join(OUT, "render_%s.png" % side), PCB)
+    # routed copper, one page per layer (inner layers are the GND / +5V planes)
+    run("pcb", "export", "pdf", "--mode-multipage", "--layers", "F.Cu,In1.Cu,In2.Cu,B.Cu", "--common-layers", "Edge.Cuts",
+        "--include-border-title", "--scale", "0", "-o", os.path.join(OUT, "microptz_hat_copper.pdf"), PCB)
+    # fabrication data (JLC-style: Protel extensions, Excellon drill in mm, one zip)
+    fab = os.path.join(OUT, "fab")
+    if os.path.isdir(fab):
+        for f in os.listdir(fab):
+            os.remove(os.path.join(fab, f))
+    os.makedirs(fab, exist_ok=True)
+    run("pcb", "export", "gerbers", "--layers",
+        "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
+        "--use-drill-file-origin", "--no-x2", "--subtract-soldermask", "-o", fab + os.sep, PCB)
+    run("pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm", "--excellon-separate-th",
+        "--generate-map", "--map-format", "gerberx2", "-o", fab + os.sep, PCB)
+    with zipfile.ZipFile(os.path.join(OUT, "microptz_hat_fab.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(os.listdir(fab)):
+            z.write(os.path.join(fab, f), f)
+    print("fab: %d files -> microptz_hat_fab.zip" % len(os.listdir(fab)))
+    run("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
+        "-o", os.path.join(OUT, "microptz_hat_pos.csv"), PCB)
+
+    # BOM grouped by (value, footprint, MPN)
+    groups = collections.OrderedDict()
+    for ref, lib_id, value, fp, pins, fields in D.PARTS:
+        key = (value, fp.split(":")[1], fields.get("MPN", ""), fields.get("LCSC", ""))
+        groups.setdefault(key, []).append(ref)
+    with open(os.path.join(OUT, "microptz_hat_bom.csv"), "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["Qty", "References", "Value", "Footprint", "MPN / 仕様", "LCSC"])
+        for (value, fp, mpn, lcsc), refs in groups.items():
+            w.writerow([len(refs), " ".join(refs), value, fp, mpn, lcsc])
+    print("BOM: %d lines, %d parts" % (len(groups), len(D.PARTS)))
+    return 1 if (erc_v or drc_v or unrouted) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,17 @@
+[Unit]
+Description=ustreamer - camera MJPEG (localhost only)
+After=network.target
+
+[Service]
+User=microptz
+SupplementaryGroups=video
+# MJPEG straight from the camera (no re-encoding). Wi-Fi: 1280x720 / 15 fps, wired LAN: 1920x1080 is fine.
+# Check the option names against `ustreamer --help` of the installed version.
+ExecStart=/usr/bin/ustreamer --device=/dev/video0 --format=MJPEG --encoder=HW \
+  --resolution=1280x720 --desired-fps=15 --persistent --drop-same-frames=30 \
+  --host=127.0.0.1 --port=8080
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

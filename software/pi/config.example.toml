@@ -1,0 +1,39 @@
+# /etc/microptz/config.toml
+[device]
+serial = "/dev/serial0"          # UART0 to the RP2040 (GPIO14/15)
+baud = 115200
+
+[camera]
+# ustreamer listens on localhost only; the web app relays the video behind its login
+stream_url = "http://127.0.0.1:8080/stream"
+snapshot_url = "http://127.0.0.1:8080/snapshot"
+hfov = 66.0                      # IMX258 78 deg diagonal lens, 4:3 -> 66 deg horizontal
+vfov = 40.2                      # 16:9 output (52 deg for 4:3)
+latency = 0.12                   # s from exposure to the frame reaching the app (tracking compensates for it)
+
+[server]
+host = "0.0.0.0"
+port = 80
+data_dir = "/var/lib/microptz"   # presets, settings, session key
+
+[recording]
+# where clips go. Empty = /var/lib/microptz/rec on the microSD card. Size and age limits are set in the web page.
+dir = ""
+
+[webrtc]
+# H.264/WebRTC live view. The app starts MediaMTX itself; MediaMTX starts ffmpeg while someone watches.
+# Without MediaMTX the page simply uses MJPEG. The bitrate is chosen in the web page (Settings -> Video).
+enabled = true
+mediamtx = "/usr/local/bin/mediamtx"
+ffmpeg = "ffmpeg"
+encoder = "auto"                 # auto = Pi hardware (h264_v4l2m2m) when present, else libx264 (heavy on a Zero)
+fps = 15                         # same as ustreamer --desired-fps (only sets the key frame interval)
+udp_port = 8189                  # the video reaches browsers from this UDP port (open it if you run a firewall)
+tcp_port = 0                     # e.g. 8189 to also allow ICE over TCP (networks that block UDP)
+hosts = []                       # extra addresses offered to browsers (public IP / DNS name). Not needed on the LAN or Tailscale
+stun = []                        # e.g. ["stun:stun.l.google.com:19302"]. Not needed on the LAN or Tailscale
+# encoder_args = "-c:v h264_v4l2m2m -b:v 2M -g 30"   # advanced: replaces the encoder options
+
+[auth]
+# python -m microptz passwd  -> paste the line here. Empty = no login (trusted LAN only)
+password_hash = ""

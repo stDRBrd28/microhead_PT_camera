@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>micro PTZ - ログイン</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login">
+<form id="f">
+  <h1>micro PTZ</h1>
+  <input type="password" id="pw" placeholder="パスワード" autocomplete="current-password" autofocus required>
+  <button type="submit">ログイン</button>
+  <div id="err" class="err"></div>
+</form>
+<script>
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch("/login", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: document.getElementById("pw").value }) });
+  if (r.ok) location.href = "/";
+  else document.getElementById("err").textContent = "パスワードが違います";
+});
+</script>
+</body>
+</html>

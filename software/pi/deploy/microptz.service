@@ -1,0 +1,18 @@
+[Unit]
+Description=micro PTZ web app
+After=network-online.target ustreamer.service
+Wants=network-online.target
+
+[Service]
+User=microptz
+# video: /dev/video11 (the Pi's H.264 encoder, used by ffmpeg under MediaMTX, which this service starts)
+SupplementaryGroups=dialout video
+WorkingDirectory=/opt/microptz/pi
+ExecStart=/opt/microptz/venv/bin/python -m microptz --config /etc/microptz/config.toml
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+StateDirectory=microptz
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

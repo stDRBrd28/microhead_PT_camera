@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# local tool settings (paths of this machine)
+.claude/
+
+# KiCad: backups, locks, per-user UI state, caches
+*-backups/
+*.lck
+~*.lck
+*.kicad_prl
+fp-info-cache
+_autosave-*
+# stale KiCad 5 project file from a template (the project is microptz_hat.kicad_pro)
+cad/hat/microptz_hat.pro
+
+# HAT: routing scratch (Freerouting runs) and the unzipped fab files (microptz_hat_fab.zip is kept)
+cad/hat/out/route/
+cad/hat/out/fab/
+
+# case CAD: outputs of earlier versions (v1-v5) are rebuilt from their scripts; only v6 outputs are kept
+cad/micro_ptz.step
+cad/micro_ptz_parts.json
+cad/viewer.html
+cad/micro_ptz_v[2-5].step
+cad/micro_ptz_v[2-5]_parts.json
+cad/viewer_v[2-5].html
+cad/stl/
+cad/stl_v[2-5]/
+
+# firmware build trees
+build/

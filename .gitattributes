@@ -1,0 +1,9 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.kicad_* text eol=lf
+*.step binary
+*.stl binary
+*.png binary
+*.pdf binary
+*.zip binary

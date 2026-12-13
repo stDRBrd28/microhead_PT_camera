@@ -1,0 +1,12 @@
+(version 1)
+# Board minimum for hole clearance is 0.15 only because of J4 below; everything else keeps 0.25.
+(rule "hole clearance"
+  (constraint hole_clearance (min 0.25)))
+# J4 (XKB U254-051T-4BH83-F1S): the library footprint's locating pegs sit 0.18-0.20 mm from its own pads
+(rule "J4 pegs"
+  (condition "A.memberOfFootprint('J4') && B.memberOfFootprint('J4')")
+  (constraint hole_clearance (min 0.15)))
+# USB pairs: 90 ohm differential on the 0.8 mm 4-layer stack (geometry to be set from the fab's stack-up)
+(rule "USB DP/DM"
+  (condition "A.inDiffPair('/*')")
+  (constraint skew (max 0.5mm)))

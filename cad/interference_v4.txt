@@ -1,0 +1,39 @@
+== static interference (volume > 0.002 mm^3, FPC excluded) ==
+
+== tilt sweep (differential: pinion turns 2 x tilt) ==
+tilt  -45 (pinion   -90) : clear   [gear overlap 0.0000]
+tilt  -30 (pinion   -60) : clear   [gear overlap 0.0000]
+tilt  -15 (pinion   -30) : clear   [gear overlap 0.0000]
+tilt   +0 (pinion    +0) : clear   [gear overlap 0.0000]
+tilt  +15 (pinion   +30) : clear   [gear overlap 0.0000]
+tilt  +30 (pinion   +60) : clear   [gear overlap 0.0000]
+tilt  +45 (pinion   +90) : clear   [gear overlap 0.0000]
+tilt  +60 (pinion  +120) : clear   [gear overlap 0.0000]
+tilt  +75 (pinion  +150) : clear   [gear overlap 0.0000]
+tilt  +90 (pinion  +180) : clear   [gear overlap 0.0000]
+engagement check (pinion +half pitch): overlap 0.5978 mm^3 -> teeth interleave
+
+== field of view vs head gear band / drum ==
+16:9 frustum H38/V30                 x head_gear_48T  0.0000 mm^3 -> clear
+39deg cone (diag, all directions)    x head_gear_48T  0.0000 mm^3 -> clear
+16:9 frustum H38/V30                 x head_drum      0.0000 mm^3 -> clear
+39deg cone (diag, all directions)    x head_drum      0.0000 mm^3 -> clear
+
+== pan sweep (tilt 0): moving parts vs fixed parts ==
+pan   0 : clear
+pan  30 : clear
+pan  60 : clear
+pan  90 : clear
+pan 120 : clear
+pan 150 : clear
+pan 180 : clear
+pan 210 : clear
+pan 240 : clear
+pan 270 : clear
+pan 300 : clear
+pan 330 : clear
+
+head_drum          x -4.80..4.80  y -5.40..4.95  z 5.60..16.40
+head_gear_48T      x 2.67..4.50  y -7.33..5.76  z 3.67..12.82
+bevel_pinion_24T   x -3.87..3.87  y -3.87..3.87  z 2.60..5.35
+yoke               x -7.30..6.70  y -3.40..3.40  z 1.00..14.40

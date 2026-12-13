@@ -1,0 +1,14 @@
+# micro PTZ
+
+指先サイズのパン・チルト監視カメラ（v6）。
+
+| 場所 | 内容 |
+|---|---|
+| `cad/micro_ptz_v6.py` | ケース・機構の CAD（FreeCAD 0.18 で実行）。STEP/STL/ビューア/干渉チェックを出力 |
+| `cad/hat/` | 制御 HAT（KiCad 10）。`hat_design.py` が元データ、`make_outputs.py` で生成・配線・検証・製造データまで。詳細は `cad/hat/README.md` |
+| `cad/electronics_v6.md`, `cad/software_v6.md` | 電気・ソフトの構成メモ |
+| `software/firmware/` | RP2040 ファーム（Pico SDK） |
+| `software/pi/` | Pi Zero 2 W 側のアプリ（配信・制御・Web UI） |
+| `software/PROTOCOL.md` | Pi ↔ RP2040 のプロトコル |
+
+`cad/` の v1–v5 は設計の履歴です（スクリプトのみ。出力は各スクリプトで再生成できます）。

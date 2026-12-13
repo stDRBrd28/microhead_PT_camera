@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>micro PTZ v6 - 制御系組込み</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", "Yu Gothic UI", sans-serif; background: #f3f3f1; color: #222; }
+  #c { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 12px; left: 12px; width: 268px; max-height: calc(100% - 50px); overflow-y: auto; background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+  #ui h1 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  #ui label { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row span.v { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  .row input[type=range] { flex: 1; }
+  .btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+  .btns button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; }
+  .btns button:hover { background: #f0f0f0; }
+  #dims { margin-top: 8px; color: #555; font-size: 12px; border-top: 1px solid #e3e3e3; padding-top: 6px; }
+  #tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-size: 12px; padding: 3px 7px; border-radius: 5px; display: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>micro PTZ v6（B2 縦置き）</h1>
+  <div class="row">パン <input id="pan" type="range" min="-170" max="170" value="0"><span class="v" id="panv">0°</span></div>
+  <div class="row">チルト <input id="tilt" type="range" min="-90" max="90" value="0"><span class="v" id="tiltv">0°</span></div>
+  <label><input type="checkbox" id="demo"> 自動で首振り</label>
+  <label><input type="checkbox" id="showHousing" checked> ベース筐体</label>
+  <label><input type="checkbox" id="showYoke" checked> ヨーク</label>
+  <label><input type="checkbox" id="showMotors" checked> モータ</label>
+  <label><input type="checkbox" id="showEncl" checked> 電装ケース</label>
+  <label><input type="checkbox" id="showCap" checked> 書込みUSBのキャップ</label>
+  <label><input type="checkbox" id="showElec" checked> 基板・配線</label>
+  <label><input type="checkbox" id="xray"> 筐体を不透明にする</label>
+  <label><input type="checkbox" id="headClear"> ヘッドを透かす（内部ギア確認）</label>
+  <div class="btns">
+    <button data-view="iso">斜め</button><button data-view="front">正面</button>
+    <button data-view="side">側面</button><button data-view="top">上</button>
+    <button data-view="head">ヘッド拡大</button><button data-view="board">基板</button><button data-view="bottom">下から</button>
+  </div>
+  <div id="dims"></div>
+</div>
+<div id="tip"></div>
+<script>/*THREE*/</script>
+<script>/*ORBIT*/</script>
+<script id="model" type="application/json">/*DATA*/</script>
+<script>
+const D = JSON.parse(document.getElementById('model').textContent);
+const STYLE = {
+  housing: [0x9aa3ad, 0.22, 0.1], yoke: [0xc5cad1, 0.6, 0.1], head: [0x3a3d42, 1, 0.1],
+  sensor: [0xd85a30, 1, 0.0], lens: [0x1b1f24, 1, 0.2], glass: [0x2d5c8a, 1, 0.5],
+  brass: [0xc9a227, 1, 0.65], steel: [0xb8bcc2, 1, 0.6], motor: [0x2a2a2e, 1, 0.3],
+  gearhead: [0x8f949a, 1, 0.5], bearing: [0xa7adb4, 1, 0.6], fpc: [0xe08a2c, 1, 0.0],
+  pcb: [0x2f7d4f, 1, 0.0], chip: [0x151515, 1, 0.1], magnet: [0xb03030, 1, 0.3], sleeve: [0x5aa0d8, 0.5, 0.0]
+};
+STYLE.spring = [0x6b8fb3, 1, 0.6];
+Object.assign(STYLE, {
+  encl: [0xe9e4da, 0.28, 0.0], cap_part: [0x3b3e44, 1, 0.1], pipcb: [0x2c8a53, 1, 0.0], conn: [0xc9cdd3, 1, 0.5], cap: [0xc7a35a, 1, 0.1],
+  module: [0x1f3f8f, 1, 0.0], isp: [0x3a6b45, 1, 0.0], wire: [0xc0392b, 1, 0.2], cable: [0x5b5f66, 1, 0.1], pins: [0xd8c37a, 1, 0.7]
+});
+const LABELS = /*LABELS*/;
+const VARINFO = /*VARINFO*/;
+let VARIANT = 'V';
+STYLE.headgear = [0xd9b44a, 1, 0.35];
+const JA = {
+  sensor_module: 'センサ部', lens_barrel: 'レンズ', lens_glass: 'レンズ', head_shell: 'ヘッド（後下部のキールにギアを内蔵）',
+  head_facegear_40T: 'フェースギア 40T（ヘッド一体・キール内）', pinion_14T: 'ピニオン 0.3M 14T 平歯車（市販品・内軸）',
+  tilt_axle_L: 'チルト軸 φ1 (左)', tilt_axle_R: 'チルト軸 φ1 (右)', wave_washer: '与圧ウェーブワッシャ（ヘッドを左へ押す）',
+  yoke: 'ヨーク（外筒＝パン）', pan_tube_OD3_ID2: '外筒 φ3/φ2（パン）', bushing_top: '内軸ブッシュ (上)', bushing_bottom: '内軸ブッシュ (下)',
+  fpc_spool_hub: 'FPCスプール', bearing_tube_upper_MR63: 'MR63ZZ（外筒 上）', bearing_tube_lower_MR63: 'MR63ZZ（外筒 下）',
+  gear_tube_40T: 'パンギア 40T（外筒）', gear_tube_24T: 'パン検出ギア 24T（外筒）', gear_idler_24T: 'アイドラ 24T（パン角度 1:1）',
+  idler_shaft: 'アイドラ軸 φ1.5', bearing_idler_upper_681X: '681X（アイドラ 上）', bearing_idler_lower_681X: '681X（アイドラ 下）',
+  'magnet_pan_3x1.5': '磁石 φ3×1.5（パン）', 'tilt_inner_shaft_d1.5': '内軸 φ1.5（チルト入力）', gear_inner_38T: 'チルト入力ギア 38T（内軸）',
+  bearing_inner_lower_681X: '681X（内軸 下）', 'magnet_S_3x1.5': '磁石 φ3×1.5（内軸）', pcb_base: 'センサ基板（フレキ＋補強板、角度センサ2個）',
+  chip_S_MT6701: '角度センサ（内軸）', chip_pan_MT6701: '角度センサ（パン）', chip_DRV8833: 'モータドライバ DRV8833',
+  pan_pinion_10T: 'パン ピニオン 10T', tilt_pinion_10T: 'チルト ピニオン 10T（下向き）',
+  fpc_cam_column: 'カメラFPC（柱の内壁を下りる）', flex_tail_column: 'センサ基板のフレキテール（10線）', base_housing: 'ベース柱（共通モジュール）'
+};
+function jname(n) {
+  if (JA[n]) return JA[n];
+  const mv = n.match(/^[ABV]_(.*)$/);
+  if (mv) { const k = mv[1]; if (LABELS[k]) return LABELS[k]; if (k.startsWith('hat_') && LABELS[k.slice(4)]) return 'HAT ' + LABELS[k.slice(4)]; return k; }
+  if (n.startsWith('wire_')) return 'モータ配線';
+  if (n.startsWith('fpc_clockspring')) return 'FPC クロックばね';
+  if (n.startsWith('fpc_')) return 'FPC';
+  const m = n.match(/^(pan|tilt)_(.*)$/);
+  if (m) {
+    const w = m[1] === 'pan' ? 'パン' : 'チルト';
+    const t = { gearhead: '遊星ギアヘッド 136:1', motor: 'コアレスモータ φ6', terminals: '端子', shaft: '出力軸', pinion_10T: 'ピニオン 10T', sleeve: '防振スリーブ' }[m[2]] || m[2];
+    return w + ' ' + t;
+  }
+  return n;
+}
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3f3f1);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 2000);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a90, 0.75));
+const dl1 = new THREE.DirectionalLight(0xffffff, 0.75); dl1.position.set(80, -120, 160); scene.add(dl1);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.35); dl2.position.set(-120, 90, 40); scene.add(dl2);
+const grid = new THREE.GridHelper(120, 24, 0xcfcfcf, 0xe2e2e2);
+grid.rotation.x = Math.PI / 2; grid.position.z = -47.6; scene.add(grid);
+const ELEC_GROUPS = ['pcb', 'pipcb', 'conn', 'cap', 'module', 'isp', 'wire', 'cable', 'pins', 'chip', 'fpc', 'steel'];
+
+const meshes = [];
+for (const p of D.parts) {
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+  g.setIndex(p.idx);
+  g = g.toNonIndexed();
+  g.computeVertexNormals();
+  const [col, op, metal] = STYLE[p.group] || [0x888888, 1, 0];
+  const mat = new THREE.MeshStandardMaterial({
+    color: col, metalness: metal, roughness: 0.45, transparent: op < 1, opacity: op,
+    depthWrite: op >= 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide
+  });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.matrixAutoUpdate = false;
+  mesh.userData = { name: p.name, group: p.group, rig: p.rig, baseOpacity: op, variant: p.variant || '' };
+  if (op < 1) mesh.renderOrder = 2;
+  scene.add(mesh);
+  meshes.push(mesh);
+}
+
+const R = (deg) => deg * Math.PI / 180;
+const M4 = () => new THREE.Matrix4();
+function aboutZ(cx, cy, a) {
+  return M4().makeTranslation(cx, cy, 0).multiply(M4().makeRotationZ(a)).multiply(M4().makeTranslation(-cx, -cy, 0));
+}
+let P = 0, T = 0;
+function aboutX(cy, cz, a) {
+  return M4().makeTranslation(0, cy, cz).multiply(M4().makeRotationX(a)).multiply(M4().makeTranslation(0, -cy, -cz));
+}
+function pose() {
+  const p = R(P), t = R(T);
+  for (const m of meshes) {
+    const r = m.userData.rig || {};
+    const mat = M4();
+    if (r.pan) mat.multiply(M4().makeRotationZ(p));
+    if (r.tilt) mat.multiply(aboutX(0, D.zt, t));
+    if (r.spin) {
+      const a = (r.spin.kP || 0) * p + (r.spin.kT || 0) * t;
+      mat.multiply(r.spin.ax === 'x' ? aboutX(r.spin.p[0], r.spin.p[1], a) : aboutZ(r.spin.p[0], r.spin.p[1], a));
+    }
+    m.matrix.copy(mat); m.matrixWorldNeedsUpdate = true;
+  }
+}
+
+function applyVisibility() {
+  const sh = document.getElementById('showHousing').checked;
+  const sy = document.getElementById('showYoke').checked;
+  const sm = document.getElementById('showMotors').checked;
+  const opaque = document.getElementById('xray').checked;
+  const se = document.getElementById('showEncl').checked, sel = document.getElementById('showElec').checked;
+  for (const m of meshes) {
+    const g = m.userData.group;
+    m.visible = true;
+    if (m.userData.variant && m.userData.variant !== VARIANT) { m.visible = false; continue; }
+    if (m.userData.variant && ELEC_GROUPS.includes(g)) m.visible = sel;
+    if (g === 'cap_part') m.visible = document.getElementById('showCap').checked;
+    if (g === 'encl') {
+      m.visible = se;
+      m.material.opacity = opaque ? 1 : m.userData.baseOpacity;
+      m.material.transparent = !opaque; m.material.depthWrite = opaque;
+    }
+    if (g === 'housing') {
+      m.visible = sh;
+      m.material.opacity = opaque ? 1 : m.userData.baseOpacity;
+      m.material.transparent = !opaque; m.material.depthWrite = opaque;
+    }
+    if (g === 'yoke') m.visible = sy;
+    if (g === 'head') { const hc = document.getElementById('headClear').checked; m.material.transparent = hc; m.material.opacity = hc ? 0.25 : 1; m.material.depthWrite = !hc; }
+    if (['motor', 'gearhead', 'sleeve'].includes(g) || /^(pan|tilt)_terminals$/.test(m.userData.name)) m.visible = sm;
+  }
+}
+
+
+function setView(k) {
+  const vi = VARINFO[VARIANT], zc = vi.zc, d = vi.dist;
+  const V = {
+    iso: [[0.55 * d, 0.7 * d, zc + 0.4 * d], [0, -4, zc]], front: [[0, d, zc], [0, -4, zc]], side: [[d, 0, zc], [0, -4, zc]],
+    top: [[0, 0.01, zc + d], [0, -4, zc]], head: [[-45, -55, 40], [0, 0, 8]], board: vi.board, bottom: [[0.3 * d, -0.5 * d, zc - 0.9 * d], [0, -4, zc]]
+  };
+  const [pos, tgt] = V[k]; camera.position.set(...pos); controls.target.set(...tgt); controls.update();
+}
+function setVariant(v) {
+  VARIANT = v;
+  document.querySelectorAll('[data-var]').forEach(b => b.style.background = b.dataset.var === v ? '#dfe8f5' : '#fff');
+  grid.position.z = VARINFO[v].zmin - 0.2;
+  document.getElementById('dims').innerHTML = VARINFO[v].text + '<br><span style="color:#888">マウスで回転・ズーム、部品にカーソルで名前表示</span>';
+  applyVisibility(); setView('iso');
+}
+
+const panEl = document.getElementById('pan'), tiltEl = document.getElementById('tilt');
+function readSliders() {
+  P = +panEl.value; T = +tiltEl.value;
+  document.getElementById('panv').textContent = P + '°';
+  document.getElementById('tiltv').textContent = T + '°';
+  pose();
+}
+panEl.oninput = tiltEl.oninput = () => { document.getElementById('demo').checked = false; readSliders(); };
+for (const id of ['showHousing', 'showYoke', 'showMotors', 'xray', 'headClear', 'showEncl', 'showElec', 'showCap']) document.getElementById(id).onchange = applyVisibility;
+document.querySelectorAll('[data-var]').forEach(b => b.onclick = () => setVariant(b.dataset.var));
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+tiltEl.min = D.tiltMin; tiltEl.max = D.tiltMax;
+
+const tip = document.getElementById('tip');
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+canvas.addEventListener('pointermove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(meshes.filter(m => m.visible && !(['housing', 'encl'].includes(m.userData.group) && !document.getElementById('xray').checked)))[0];
+  if (hit) { tip.style.display = 'block'; tip.textContent = jname(hit.object.userData.name); tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; }
+  else tip.style.display = 'none';
+});
+canvas.addEventListener('pointerleave', () => tip.style.display = 'none');
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize(); setVariant('V'); readSliders();
+let t0 = performance.now();
+function loop(now) {
+  if (document.getElementById('demo').checked) {
+    const s = (now - t0) / 1000;
+    P = Math.round(120 * Math.sin(s * 0.5)); T = Math.round(50 * Math.sin(s * 0.8));
+    panEl.value = P; tiltEl.value = T;
+    document.getElementById('panv').textContent = P + '°'; document.getElementById('tiltv').textContent = T + '°';
+    pose();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171c">
+<title>micro PTZ</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">micro PTZ<span id="simTag" class="tag" hidden>SIM</span></div>
+  <div class="chips">
+    <span id="chipLink" class="chip"><i></i><b>接続中…</b></span>
+    <span id="chipNet" class="chip" hidden></span>
+    <span id="chipTemp" class="chip" hidden></span>
+    <span id="chipWarn" class="chip warn" hidden></span>
+  </div>
+  <div class="actions">
+    <button id="btnSettings" class="icon" title="設定" aria-label="設定">⚙</button>
+    <button id="btnLogout" class="icon" title="ログアウト" aria-label="ログアウト" hidden>⏏</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="view">
+    <div id="stage" class="stage" title="クリックした場所を画面の中央へ">
+      <img id="video" alt="ライブ映像" draggable="false">
+      <video id="rtc" muted playsinline autoplay disablepictureinpicture hidden></video>
+      <canvas id="overlay" class="overlay"></canvas>
+      <div class="cross"></div>
+      <div id="clickMark" class="clickmark"></div>
+      <div id="hudTime" class="hud tl"></div>
+      <div id="hudPos" class="hud bl"></div>
+      <div id="hudMode" class="hud br"></div>
+      <div id="hudStream" class="hud tr" hidden></div>
+      <div id="hudRec" class="hud tc rec" hidden>● REC <span></span></div>
+      <div id="privacyCover" class="cover" hidden><div><div class="big">🔒</div>プライバシーモード<small>映像は止まっています</small></div></div>
+      <div id="noVideo" class="cover dim" hidden><div>映像に接続しています…</div></div>
+    </div>
+    <div class="toolbar">
+      <button id="btnSnap">スナップショット</button>
+      <button id="btnRec" class="rec-btn" title="押すと録画を始め、もう一度押すと止める">● 録画</button>
+      <button id="btnFull">全画面</button>
+      <select id="vidMode" title="映像の送り方" aria-label="映像の送り方"><option value="auto">映像: 自動</option><option value="webrtc">WebRTC（H.264）</option><option value="mjpeg">MJPEG</option></select>
+      <span class="grow"></span>
+      <label class="switch"><input type="checkbox" id="swPrivacy"><span></span>プライバシー</label>
+    </div>
+
+    <div class="card rec-card">
+      <div class="rec-head">
+        <h2>録画 <small id="recUsage"></small></h2>
+        <span class="grow"></span>
+        <label class="switch"><input type="checkbox" id="swRec"><span></span>イベント録画</label>
+        <label class="switch"><input type="checkbox" id="swNotify"><span></span>通知</label>
+        <button id="btnNotifySet" title="通知の設定">通知の設定</button>
+        <select id="recDay" aria-label="日付"></select>
+      </div>
+      <div id="recStatus" class="rec-status"></div>
+      <div id="recList" class="rec-list"></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="card">
+      <h2>操作 <small>押している間動く・矢印キー可</small></h2>
+      <div class="pad-row">
+        <div class="pad" id="pad">
+          <button data-d="-1,1">↖</button><button data-d="0,1">↑</button><button data-d="1,1">↗</button>
+          <button data-d="-1,0">←</button><button id="btnHome" class="home" title="ホーム">⌂</button><button data-d="1,0">→</button>
+          <button data-d="-1,-1">↙</button><button data-d="0,-1">↓</button><button data-d="1,-1">↘</button>
+        </div>
+        <div class="speed">
+          <label for="speed">速度</label>
+          <input type="range" id="speed" min="5" max="60" step="1" value="30">
+          <output id="speedOut">30°/s</output>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>追従 <small>映像をドラッグで囲むとその対象を追う</small></h2>
+      <div class="seg" id="trackModes">
+        <button data-m="off" class="on">オフ</button><button data-m="motion">動体</button><button data-m="person">人物</button><button data-m="face">顔</button><button data-m="select">指定</button>
+      </div>
+      <div id="trackText" class="track-text">追従していません</div>
+      <div class="row track-opts">
+        <label>速度 <input type="range" id="trackSpeed" min="5" max="40" step="1"> <output id="trackSpeedOut"></output></label>
+        <label>見失って <input type="number" id="lostWait" min="0" max="300"> 秒でホームへ</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>位置 <small>マップをクリックでその向きへ</small></h2>
+      <canvas id="map" width="600" height="170"></canvas>
+      <div id="posText" class="mono"></div>
+    </div>
+
+    <div class="card">
+      <h2>プリセット</h2>
+      <ul id="presets" class="presets"></ul>
+      <form id="presetForm" class="row">
+        <input id="presetName" maxlength="24" placeholder="名前（例：玄関）" required>
+        <button type="submit">現在位置を登録</button>
+      </form>
+      <div class="row patrol">
+        <label class="switch"><input type="checkbox" id="swPatrol"><span></span>巡回</label>
+        <label class="dwell">滞在 <input type="number" id="dwell" min="2" max="600" value="10"> 秒</label>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlgSettings">
+  <form method="dialog">
+    <h2>設定</h2>
+    <label class="switch"><input type="checkbox" id="setInvert"><span></span>天井に逆さ吊り（映像を180°回転）</label>
+    <h3>映像</h3>
+    <div class="form">
+      <label>WebRTC の画質 <select id="setKbps"><option value="800">低（0.8 Mbps）</option><option value="1500">標準（1.5 Mbps）</option><option value="2500">高（2.5 Mbps）</option><option value="4000">最高（4 Mbps）</option></select></label>
+      <p class="note">WebRTC はカメラの映像を Pi で H.264 に圧縮して送ります。MJPEG（圧縮し直さない）より通信量が数分の一になり、Wi-Fi や外出先でも滑らかです。変えると見ている人の映像が一瞬切れます。映像の送り方は端末ごとに映像の下で選べます。</p>
+      <div id="rtcInfo" class="mono small"></div>
+    </div>
+    <h3>録画</h3>
+    <div class="form">
+      <label>動きの感度 <select id="setSens"><option value="low">低（大きな動きだけ）</option><option value="mid">中</option><option value="high">高（小さな動きも）</option></select></label>
+      <label class="switch"><input type="checkbox" id="setPerson"><span></span>人かどうかも調べる（人物検出。Pi では重い）</label>
+      <label><input type="number" id="setPre" min="0" max="10" step="1"> 秒前から、動きが止まって <input type="number" id="setPost" min="1" max="60" step="1"> 秒後まで録画</label>
+      <label>1 秒あたり <input type="number" id="setFps" min="1" max="30" step="1"> コマ</label>
+      <label>最大 <input type="number" id="setMaxGb" min="0.1" max="2000" step="0.5"> GB・<input type="number" id="setDays" min="0" max="3650" step="1"> 日を超えたら古いものから削除</label>
+      <p class="note">「保護」した録画は自動では消しません。日数を 0 にすると日数では消しません。</p>
+    </div>
+    <h3>校正</h3>
+    <p class="note">向きを合わせてから押してください（その位置が 0° になり、本体に保存されます）。</p>
+    <div class="row">
+      <button type="button" id="calPan">今の向きをパン 0°</button>
+      <button type="button" id="calTilt">今の向きをチルト 0°</button>
+    </div>
+    <div class="row"><button type="button" id="btnClear">異常を解除</button></div>
+    <h3>情報</h3>
+    <div id="infoText" class="mono small"></div>
+    <div class="row end"><a href="/api/docs" target="_blank">API</a><span class="grow"></span><button value="close">閉じる</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgPlay" class="wide">
+  <div class="play-head"><b id="playTitle"></b><span class="grow"></span><button id="playClose" class="icon" aria-label="閉じる">✕</button></div>
+  <div id="playStage" class="play-stage"><img id="playImg" alt="録画の再生"></div>
+  <div class="play-ctl">
+    <button id="playBtn" class="icon" aria-label="再生">▶</button>
+    <input type="range" id="playSeek" min="0" step="0.1" value="0" aria-label="再生位置">
+    <span id="playTime" class="mono"></span>
+    <select id="playSpeed" aria-label="速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  </div>
+  <div class="row play-actions">
+    <button id="playPrev">◀ 前</button><button id="playNext">次 ▶</button>
+    <span class="grow"></span>
+    <label class="switch"><input type="checkbox" id="playKeep"><span></span>保護</label>
+    <a id="playDl" class="btn" href="#">ダウンロード</a>
+    <button id="playDel" class="danger">削除</button>
+  </div>
+</dialog>
+
+<dialog id="dlgNotify">
+  <form method="dialog">
+    <h2>通知</h2>
+    <p class="note">動きを検知したとき、その瞬間の写真をスマホに送ります。送り先を 1 つ以上オンにしてください。</p>
+    <div class="form">
+      <label class="switch"><input type="checkbox" id="nEnabled"><span></span>通知する</label>
+      <label>次の通知まで最低 <input type="number" id="nCooldown" min="0" max="86400" step="10"> 秒あける</label>
+      <label class="switch"><input type="checkbox" id="nOnlyPerson"><span></span>人を検知したときだけ（設定 → 録画 の人物検出が必要）</label>
+      <label><span class="switch"><input type="checkbox" id="nSched"><span></span></span>時間帯を限定 <input type="time" id="nFrom"> 〜 <input type="time" id="nTo"></label>
+      <label class="col">このカメラのアドレス（通知に付けるリンク。空ならリンクなし）<input id="nUrl" placeholder="http://microptz.local"></label>
+    </div>
+    <h3><label class="switch"><input type="checkbox" id="nNtfyOn"><span></span>ntfy</label></h3>
+    <div class="form">
+      <p class="note">スマホに ntfy アプリを入れ、下のトピックを購読します。公開サーバ（ntfy.sh）ではトピック名を知っている人は誰でも読めるので、推測されない長い名前のままにしてください。写真は ntfy のサーバに数時間置かれます。</p>
+      <label class="col">サーバ <input id="nNtfyServer" placeholder="https://ntfy.sh"></label>
+      <label class="col">トピック <span class="row"><input id="nNtfyTopic" class="mono"><button type="button" id="nNtfyNew">作り直す</button></span></label>
+      <label class="col">アクセストークン（自分のサーバで認証する場合のみ） <input id="nNtfyToken" autocomplete="off"></label>
+    </div>
+    <h3><label class="switch"><input type="checkbox" id="nDiscordOn"><span></span>Discord</label></h3>
+    <div class="form">
+      <label class="col">Webhook URL（チャンネルの設定 → 連携サービス → ウェブフック） <input id="nDiscordUrl" autocomplete="off"></label>
+    </div>
+    <h3><label class="switch"><input type="checkbox" id="nTelegramOn"><span></span>Telegram</label></h3>
+    <div class="form">
+      <label class="col">ボットのトークン（@BotFather で作成） <input id="nTelegramToken" autocomplete="off"></label>
+      <label class="col">チャット ID <input id="nTelegramChat" autocomplete="off"></label>
+    </div>
+    <h3><label class="switch"><input type="checkbox" id="nWebhookOn"><span></span>Webhook（JSON を POST）</label></h3>
+    <div class="form">
+      <label class="col">URL（Home Assistant・Slack の Incoming Webhook など） <input id="nWebhookUrl" autocomplete="off"></label>
+    </div>
+    <div id="nResults" class="small"></div>
+    <div class="row end"><button type="button" id="nTest">保存してテスト送信</button><span class="grow"></span><button type="button" id="nSave">保存</button><button value="close">閉じる</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

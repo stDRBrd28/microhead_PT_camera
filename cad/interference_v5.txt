@@ -1,0 +1,53 @@
+== static interference (volume > 0.002 mm^3, FPC excluded) ==
+
+== tilt sweep (pinion turns K = 2.857 x tilt) ==
+tilt  -30 (pinion  -85.7) : clear   [gear overlap 0.0001]
+tilt  -15 (pinion  -42.9) : clear   [gear overlap 0.0001]
+tilt   +0 (pinion   +0.0) : clear   [gear overlap 0.0002]
+tilt  +15 (pinion  +42.9) : clear   [gear overlap 0.0001]
+tilt  +30 (pinion  +85.7) : clear   [gear overlap 0.0001]
+tilt  +45 (pinion +128.6) : clear   [gear overlap 0.0002]
+tilt  +60 (pinion +171.4) : clear   [gear overlap 0.0001]
+tilt  +75 (pinion +214.3) : clear   [gear overlap 0.0001]
+tilt  +90 (pinion +257.1) : clear   [gear overlap 0.0002]
+mesh residual between generation steps (tilt: overlap mm^3) -29.5:0.0001  -0.5:0.0002  30.5:0.0001  60.5:0.0001  89.5:0.0002
+engagement check (pinion +half pitch): overlap 0.4603 mm^3 -> teeth interleave
+
+== head enclosure ==
+cavity outside the head body (exposed volume)  : 0.0000 mm^3
+lens window tool x cavity (cavity opened?)    : 0.0000 mm^3
+face gear outside head body: before trim 0.0575, after trim 0.0000 mm^3
+
+== field of view: lens glass r1.3, frustum H37/V28 (16:9 and 4:3 of a 78 deg diag lens + margin) ==
+FOV x head_shell         0.0000 -> clear
+FOV x head_facegear_40T  0.0000 -> clear
+tilt  -30 : FOV x yoke 0.000   FOV x base housing 169.918 mm^3
+tilt  -25 : FOV x yoke 0.000   FOV x base housing 89.312 mm^3
+tilt  -20 : FOV x yoke 0.000   FOV x base housing 28.889 mm^3
+tilt  -15 : FOV x yoke 0.000   FOV x base housing 0.929 mm^3
+tilt  -10 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
+tilt   +0 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
+tilt  +45 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
+tilt  +90 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
+
+== pan sweep (tilt 0): moving parts vs fixed parts ==
+pan   0 : clear
+pan  30 : clear
+pan  60 : clear
+pan  90 : clear
+pan 120 : clear
+pan 150 : clear
+pan 180 : clear
+pan 210 : clear
+pan 240 : clear
+pan 270 : clear
+pan 300 : clear
+pan 330 : clear
+
+head_shell         x -4.90..4.90  y -8.35..6.79  z 2.45..16.40
+head_facegear_40T  x 1.80..2.75  y -6.80..4.97  z 4.00..12.89
+pinion_14T         x -2.40..2.40  y -2.37..2.37  z 3.75..5.25
+yoke               x -7.20..6.70  y -9.35..4.39  z 0.65..14.30
+base_housing       x -12.40..12.40  y -12.40..12.40  z -43.50..0.00
+pcb_base           x -11.19..11.20  y -11.20..11.20  z -41.55..-40.75
+face gear volume 12.815 mm^3, solids 4

@@ -1,0 +1,39 @@
+== static interference (volume > 0.002 mm^3, FPC excluded) ==
+
+== tilt sweep: head vs yoke / lines ==
+tilt  -80 : clear
+tilt  -70 : clear
+tilt  -60 : clear
+tilt  -50 : clear
+tilt  -40 : clear
+tilt  -30 : clear
+tilt  -20 : clear
+tilt  -10 : clear
+tilt   +0 : clear
+tilt  +10 : clear
+tilt  +20 : clear
+tilt  +30 : clear
+tilt  +40 : clear
+tilt  +50 : clear
+tilt  +60 : clear
+tilt  +70 : clear
+tilt  +80 : clear
+
+== pan sweep: rotating parts vs fixed parts ==
+pan   0 : clear
+pan  30 : clear
+pan  60 : clear
+pan  90 : clear
+pan 120 : clear
+pan 150 : clear
+pan 180 : clear
+pan 210 : clear
+pan 240 : clear
+pan 270 : clear
+pan 300 : clear
+pan 330 : clear
+
+head_drum    9.6 x 11.3 x 12.0 mm  (z 3.0..15.0)
+yoke         13.4 x 7.0 x 11.0 mm  (z 1.0..12.0)
+carriage     31.0 x 31.0 x 24.5 mm  (z -28.0..-3.5)
+base_housing 35.0 x 35.0 x 47.5 mm  (z -47.5..0.0)

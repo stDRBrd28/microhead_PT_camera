@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>micro PTZ head - concept model</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", "Yu Gothic UI", sans-serif; background: #f3f3f1; color: #222; }
+  #c { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 12px; left: 12px; width: 250px; background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+  #ui h1 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  #ui label { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row span.v { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  .row input[type=range] { flex: 1; }
+  .btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+  .btns button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; }
+  .btns button:hover { background: #f0f0f0; }
+  #dims { margin-top: 8px; color: #555; font-size: 12px; border-top: 1px solid #e3e3e3; padding-top: 6px; }
+  #tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-size: 12px; padding: 3px 7px; border-radius: 5px; display: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>micro PTZ ヘッド 構想モデル</h1>
+  <div class="row">パン <input id="pan" type="range" min="-170" max="170" value="0"><span class="v" id="panv">0°</span></div>
+  <div class="row">チルト <input id="tilt" type="range" min="-90" max="90" value="0"><span class="v" id="tiltv">0°</span></div>
+  <label><input type="checkbox" id="demo"> 自動で首振り</label>
+  <label><input type="checkbox" id="showHousing" checked> ベース筐体</label>
+  <label><input type="checkbox" id="showYoke" checked> ヨーク</label>
+  <label><input type="checkbox" id="showMotors" checked> モータ</label>
+  <label><input type="checkbox" id="xray"> 筐体を不透明にする</label>
+  <div class="btns">
+    <button data-view="iso">斜め</button><button data-view="front">正面</button>
+    <button data-view="side">側面</button><button data-view="top">上</button>
+    <button data-view="head">ヘッド拡大</button>
+  </div>
+  <div id="dims"></div>
+</div>
+<div id="tip"></div>
+<script>/*THREE*/</script>
+<script>/*ORBIT*/</script>
+<script id="model" type="application/json">/*DATA*/</script>
+<script>
+const D = JSON.parse(document.getElementById('model').textContent);
+const STYLE = {
+  housing: [0x9aa3ad, 0.22, 0.1], yoke: [0xc5cad1, 0.6, 0.1], head: [0x3a3d42, 1, 0.1],
+  sensor: [0xd85a30, 1, 0.0], lens: [0x1b1f24, 1, 0.2], glass: [0x2d5c8a, 1, 0.5],
+  brass: [0xc9a227, 1, 0.65], steel: [0xb8bcc2, 1, 0.6], motor: [0x2a2a2e, 1, 0.3],
+  gearhead: [0x8f949a, 1, 0.5], bearing: [0xa7adb4, 1, 0.6], fpc: [0xe08a2c, 1, 0.0],
+  pcb: [0x2f7d4f, 1, 0.0], chip: [0x151515, 1, 0.1], magnet: [0xb03030, 1, 0.3], sleeve: [0x5aa0d8, 0.5, 0.0]
+};
+const JA = {
+  sensor_module: 'センサ部', lens_barrel: 'レンズ', lens_glass: 'レンズ', head_shell: '可動ヘッド殻',
+  tilt_axle_L: 'チルト軸 φ1 (左)', tilt_axle_R: 'チルト軸 φ1 (右)', bevel_tilt_axle_12T: 'ベベル 0.4M 12T (チルト軸側)',
+  fpc_head: 'FPC', fpc_arm: 'FPC', fpc_neck: 'FPC', fpc_drop: 'FPC', fpc_exit: 'FPC (ISP基板へ)', yoke: 'ヨーク',
+  gear_transfer_in_28T: '伝達ギア 28T (内軸)', gear_transfer_cs_28T: '伝達ギア 28T (カウンタ軸)',
+  countershaft: 'カウンタ軸 φ1', bevel_countershaft_12T: 'ベベル 0.4M 12T (カウンタ軸側)',
+  'pan_tube_OD3_ID2': 'パン筒 真鍮パイプ φ3/φ2', fpc_spool_hub: 'FPCスプール',
+  bearing_MR63_upper: 'MR63ZZ (上)', bearing_MR63_lower: 'MR63ZZ (下)', gear_pan_60T: 'パンギア 60T',
+  gear_panenc_40T: 'パンエンコーダ用 40T', 'inner_shaft_d1.5': '内軸 φ1.5 (チルト入力)', gear_tilt_40T: 'チルトギア 40T',
+  'magnet_tilt_6x2.5': '磁石 φ6×2.5 (チルト)', pcb_tilt_AS5600: 'AS5600 基板 (チルト)', chip_tilt_AS5600: 'AS5600 (チルト)',
+  gear_idler_40T: 'アイドラ 40T (パン角検出)', idler_shaft: 'アイドラ軸', 'magnet_pan_6x2.5': '磁石 φ6×2.5 (パン)',
+  pcb_pan_AS5600: 'AS5600 基板 (パン)', chip_pan_AS5600: 'AS5600 (パン)', base_housing: 'ベース筐体'
+};
+function jname(n) {
+  if (JA[n]) return JA[n];
+  if (n.startsWith('fpc_clockspring')) return 'FPC クロックばね';
+  const m = n.match(/^(pan|tilt)_(.*)$/);
+  if (m) {
+    const w = m[1] === 'pan' ? 'パン' : 'チルト';
+    const t = { gearhead: '遊星ギアヘッド 136:1', motor: 'コアレスモータ φ6', terminals: '端子', shaft: '出力軸', pinion_10T: 'ピニオン 10T', sleeve: '防振スリーブ' }[m[2]] || m[2];
+    return w + ' ' + t;
+  }
+  return n;
+}
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3f3f1);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 2000);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a90, 0.75));
+const dl1 = new THREE.DirectionalLight(0xffffff, 0.75); dl1.position.set(80, -120, 160); scene.add(dl1);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.35); dl2.position.set(-120, 90, 40); scene.add(dl2);
+const grid = new THREE.GridHelper(120, 24, 0xcfcfcf, 0xe2e2e2);
+grid.rotation.x = Math.PI / 2; grid.position.z = -47.6; scene.add(grid);
+
+const meshes = [];
+for (const p of D.parts) {
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+  g.setIndex(p.idx);
+  g = g.toNonIndexed();
+  g.computeVertexNormals();
+  const [col, op, metal] = STYLE[p.group] || [0x888888, 1, 0];
+  const mat = new THREE.MeshStandardMaterial({
+    color: col, metalness: metal, roughness: 0.45, transparent: op < 1, opacity: op,
+    depthWrite: op >= 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide
+  });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.matrixAutoUpdate = false;
+  mesh.userData = { name: p.name, group: p.group, rig: p.rig, baseOpacity: op };
+  if (op < 1) mesh.renderOrder = 2;
+  scene.add(mesh);
+  meshes.push(mesh);
+}
+
+const R = (deg) => deg * Math.PI / 180;
+const M4 = () => new THREE.Matrix4();
+function aboutZ(cx, cy, a) {
+  return M4().makeTranslation(cx, cy, 0).multiply(M4().makeRotationZ(a)).multiply(M4().makeTranslation(-cx, -cy, 0));
+}
+let P = 0, T = 0;
+function pose() {
+  const p = R(P), t = R(T), s = p + t;   // inner shaft = pan + tilt (1:1:1 to the tilt axle)
+  const rz = M4().makeRotationZ(p);
+  const headM = rz.clone().multiply(M4().makeTranslation(0, 0, D.zt)).multiply(M4().makeRotationX(t)).multiply(M4().makeTranslation(0, 0, -D.zt));
+  const rig = {
+    static: M4(), pan: rz, head: headM,
+    inner: M4().makeRotationZ(s),
+    counter: rz.clone().multiply(aboutZ(D.xc, 0, -t)),
+    panpin: aboutZ(D.a_pan, 0, -6 * p),
+    tiltpin: aboutZ(-D.a_tilt, 0, -4 * s),
+    idler: aboutZ(0, D.a_idler, -p)
+  };
+  for (const m of meshes) { m.matrix.copy(rig[m.userData.rig] || rig.static); m.matrixWorldNeedsUpdate = true; }
+}
+
+function applyVisibility() {
+  const sh = document.getElementById('showHousing').checked;
+  const sy = document.getElementById('showYoke').checked;
+  const sm = document.getElementById('showMotors').checked;
+  const opaque = document.getElementById('xray').checked;
+  for (const m of meshes) {
+    const g = m.userData.group;
+    if (g === 'housing') {
+      m.visible = sh;
+      m.material.opacity = opaque ? 1 : m.userData.baseOpacity;
+      m.material.transparent = !opaque; m.material.depthWrite = opaque;
+    }
+    if (g === 'yoke') m.visible = sy;
+    if (['motor', 'gearhead', 'sleeve'].includes(g) || /^(pan|tilt)_terminals$/.test(m.userData.name)) m.visible = sm;
+  }
+}
+
+const VIEWS = {
+  iso: [[95, 120, 75], [0, 0, -12]], front: [[0, 190, -5], [0, 0, -12]], side: [[190, 0, -5], [0, 0, -12]],
+  top: [[0, 0.01, 200], [0, 0, -12]], head: [[60, 80, 42], [2, 0, 8]]
+};
+function setView(k) { const [pos, tgt] = VIEWS[k]; camera.position.set(...pos); controls.target.set(...tgt); controls.update(); }
+
+const panEl = document.getElementById('pan'), tiltEl = document.getElementById('tilt');
+function readSliders() {
+  P = +panEl.value; T = +tiltEl.value;
+  document.getElementById('panv').textContent = P + '°';
+  document.getElementById('tiltv').textContent = T + '°';
+  pose();
+}
+panEl.oninput = tiltEl.oninput = () => { document.getElementById('demo').checked = false; readSliders(); };
+for (const id of ['showHousing', 'showYoke', 'showMotors', 'xray']) document.getElementById(id).onchange = applyVisibility;
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+document.getElementById('dims').innerHTML =
+  '可動ヘッド 9.6 × 11.3 × 12.0 mm<br>ヨーク全幅 21.8 mm / チルト軸高さ ' + D.zt + ' mm<br>ベース φ42 × 47.5 mm<br>マウスで回転・ズーム、部品にカーソルで名前表示';
+
+const tip = document.getElementById('tip');
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+canvas.addEventListener('pointermove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(meshes.filter(m => m.visible && !(m.userData.group === 'housing' && !document.getElementById('xray').checked)))[0];
+  if (hit) { tip.style.display = 'block'; tip.textContent = jname(hit.object.userData.name); tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; }
+  else tip.style.display = 'none';
+});
+canvas.addEventListener('pointerleave', () => tip.style.display = 'none');
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize(); setView('iso'); applyVisibility(); readSliders();
+let t0 = performance.now();
+function loop(now) {
+  if (document.getElementById('demo').checked) {
+    const s = (now - t0) / 1000;
+    P = Math.round(120 * Math.sin(s * 0.5)); T = Math.round(50 * Math.sin(s * 0.8));
+    panEl.value = P; tiltEl.value = T;
+    document.getElementById('panv').textContent = P + '°'; document.getElementById('tiltv').textContent = T + '°';
+    pose();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

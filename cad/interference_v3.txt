@@ -1,0 +1,41 @@
+== static interference (volume > 0.002 mm^3, FPC excluded) ==
+
+== tilt sweep (differential: crown sector turns tilt/K) ==
+tilt  -90 (crown -16.67 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -80 (crown -14.81 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -70 (crown -12.96 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -60 (crown -11.11 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -50 (crown  -9.26 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -40 (crown  -7.41 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -30 (crown  -5.56 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -20 (crown  -3.70 deg) : clear   [pinion/crown overlap 0.000]
+tilt  -10 (crown  -1.85 deg) : clear   [pinion/crown overlap 0.000]
+tilt   +0 (crown  +0.00 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +10 (crown  +1.85 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +20 (crown  +3.70 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +30 (crown  +5.56 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +40 (crown  +7.41 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +50 (crown  +9.26 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +60 (crown +11.11 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +70 (crown +12.96 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +80 (crown +14.81 deg) : clear   [pinion/crown overlap 0.000]
+tilt  +90 (crown +16.67 deg) : clear   [pinion/crown overlap 0.000]
+
+== pan sweep (tilt 0): moving parts vs fixed parts ==
+pan   0 : clear
+pan  30 : clear
+pan  60 : clear
+pan  90 : clear
+pan 120 : clear
+pan 150 : clear
+pan 180 : clear
+pan 210 : clear
+pan 240 : clear
+pan 270 : clear
+pan 300 : clear
+pan 330 : clear
+
+head_drum          9.6 x 11.3 x 12.0 mm  (x -4.8..4.8, z 5.5..17.5)
+yoke               15.5 x 6.0 x 11.0 mm  (x -8.9..6.6, z 3.5..14.5)
+crown_sector_54T   11.8 x 8.7 x 9.3 mm  (x -2.5..9.3, z 1.0..10.3)
+base_housing       42.0 x 42.0 x 47.5 mm  (x -21.0..21.0, z -47.5..0.0)
