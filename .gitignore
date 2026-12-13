@@ -21,15 +21,13 @@ cad/hat/microptz_hat.pro
 cad/hat/out/route/
 cad/hat/out/fab/
 
-# case CAD: outputs of earlier versions (v1-v5) are rebuilt from their scripts; only v6 outputs are kept
-cad/micro_ptz.step
-cad/micro_ptz_parts.json
-cad/viewer.html
-cad/micro_ptz_v[2-5].step
-cad/micro_ptz_v[2-5]_parts.json
-cad/viewer_v[2-5].html
-cad/stl/
-cad/stl_v[2-5]/
+# case CAD: outputs of earlier versions (cad/old/v1-v5) are rebuilt from their scripts; only v6 outputs are kept
+cad/old/*/*.step
+cad/old/*/*_parts.json
+cad/old/v1/viewer.html
+cad/old/v*/viewer_v[2-5].html
+cad/old/v1/stl/
+cad/old/v*/stl_v[2-5]/
 
 # firmware build trees
 build/

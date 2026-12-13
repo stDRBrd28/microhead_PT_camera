@@ -27,7 +27,7 @@ import FreeCAD as App
 import Part
 from FreeCAD import Vector as V
 
-OUT = os.environ.get("MICROPTZ_OUT", r"D:\Downloads\claude_microPTZ\cad")
+OUT = os.environ.get("MICROPTZ_OUT", r"D:\Downloads\claude_microPTZ\cad\old\v2")
 
 # ---------------------------------------------------------------- parameters
 M = 0.3
