@@ -62,36 +62,87 @@ def V(net, uv, d=0.5, drill=0.3):
     VIAS.append((net, uv, d, drill))
 
 
+# a route's point list may hold ("arc", (u, v)) between two points: an arc from the point before it,
+# through (u, v), to the point after it (KiCad PCB_ARC)
+def segments(pts):
+    """('line', a, b) / ('arc', a, mid, b) pieces of a route"""
+    out, k = [], 0
+    while k < len(pts) - 1:
+        if pts[k + 1][0] == "arc":
+            out.append(("arc", pts[k], pts[k + 1][1], pts[k + 2]))
+            k += 2
+        else:
+            out.append(("line", pts[k], pts[k + 1]))
+            k += 1
+    return out
+
+
+def arc_points(a, m, b, n=8):
+    """n+1 points along the arc a -> m -> b"""
+    ax, ay = a; bx, by = b; mx, my = m
+    dd = 2 * (ax * (my - by) + mx * (by - ay) + bx * (ay - my))
+    cx = ((ax * ax + ay * ay) * (my - by) + (mx * mx + my * my) * (by - ay) + (bx * bx + by * by) * (ay - my)) / dd
+    cy = ((ax * ax + ay * ay) * (bx - mx) + (mx * mx + my * my) * (ax - bx) + (bx * bx + by * by) * (mx - ax)) / dd
+    rr = math.hypot(ax - cx, ay - cy)
+    ta, tm, tb = (math.atan2(y - cy, x - cx) for x, y in (a, m, b))
+    sweep = (tb - ta) % (2 * math.pi)
+    if (tm - ta) % (2 * math.pi) > sweep:      # m is not on the ccw way from a to b: go cw
+        sweep -= 2 * math.pi
+    return [(cx + rr * math.cos(ta + sweep * k / n), cy + rr * math.sin(ta + sweep * k / n)) for k in range(n + 1)], rr * abs(sweep)
+
+
+def seg_length(sg):
+    return math.dist(sg[1], sg[2]) if sg[0] == "line" else arc_points(sg[1], sg[2], sg[3])[1]
+
+
 def net_length(net):
-    return sum(math.dist(a, b) for n, _, _, pts in ROUTES if n == net for a, b in zip(pts, pts[1:]))
+    return sum(seg_length(sg) for n, _, _, pts in ROUTES if n == net for sg in segments(pts))
 
 
-CH = 0.1      # 45-degree chamfer of the tuning bumps
+R_BEND = 0.15    # radius of the bends where a tuning bump leaves and rejoins the line
 
 
 def tune(net, partner, seg, perp, spans):
-    """Skew tuning: make `net` as long as `partner` (both fully hand-routed, same via count) with square
-    bumps (45-degree chamfered corners) on one straight, axis-parallel segment of `net`.
+    """Skew tuning: make `net` as long as `partner` (both fully hand-routed, same via count) with round
+    bumps on one straight segment of `net`: a quarter bend (R_BEND) off the line, a straight leg, a
+    half circle over the top (radius R), a leg back and a quarter bend onto the line.
     seg = (a, b): the segment as written in the route; perp: unit vector the bumps point to (away from
-    the partner); spans: [(s0, s1)] distances from a along the segment where the bumps sit.
-    Each bump adds 2h - 2(2 - sqrt2)CH (two chamfered corners), so h is solved for the length still missing."""
+    the partner); spans: [(s0, s1)] distances from a along the segment where the bumps may sit.
+    A bump of width 2(r + R) and height h adds 2h - (4 - pi)(r + R), so h is solved for the length still
+    missing. If that leaves no leg (a small correction), R shrinks and the bump is centred in its span."""
     extra = net_length(partner) - net_length(net)
     assert extra > 0, (net, extra)
-    h = (extra / len(spans) + 2 * (2 - math.sqrt(2)) * CH) / 2
+    e = extra / len(spans)
     a, b = seg
     L = math.dist(a, b)
     d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
     at = lambda s, o: (round(a[0] + d[0] * s + perp[0] * o, 4), round(a[1] + d[1] * s + perp[1] * o, 4))
-    mid = []
+    rb, c45 = R_BEND, math.sqrt(0.5)
+    mid, hs = [], []
     for s0, s1 in spans:
-        mid += [at(s0, 0), at(s0, h - CH), at(s0 + CH, h), at(s1 - CH, h), at(s1, h - CH), at(s1, 0)]
+        R = min((s1 - s0) / 2 - rb, e / (math.pi - 2) - rb)      # legs >= 0
+        assert R >= 0.1, (net, "bump too small", e)
+        h = (e + (4 - math.pi) * (rb + R)) / 2
+        c = (s0 + s1) / 2
+        u0, u1 = c - R - rb, c + R + rb                           # where the bump leaves / rejoins
+        mid += [at(u0, 0), ("arc", at(u0 + rb * c45, rb - rb * c45)), at(u0 + rb, rb),
+                at(u0 + rb, h - R), ("arc", at(c, h)), at(u1 - rb, h - R),
+                at(u1 - rb, rb), ("arc", at(u1 - rb * c45, rb - rb * c45)), at(u1, 0)]
+        hs.append(h)
     for i, (n, layer, w, pts) in enumerate(ROUTES):
         if n != net:
             continue
         for j in range(len(pts) - 1):
             if pts[j] == a and pts[j + 1] == b:
-                ROUTES[i] = (n, layer, w, pts[:j + 1] + mid + pts[j + 1:])
-                return h
+                new = pts[:j + 1] + mid + pts[j + 1:]
+                # drop zero-length legs (a bump with no straight leg)
+                out = []
+                for q in new:
+                    if out and q[0] != "arc" and out[-1][0] != "arc" and math.dist(q, out[-1]) < 1e-6:
+                        continue
+                    out.append(q)
+                ROUTES[i] = (n, layer, w, out)
+                return hs
     raise ValueError("segment not found: %s %s" % (net, seg))
 
 
@@ -378,16 +429,28 @@ def build(board):
     obs = Obstacles(board)
     layer_id = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
     for net, layer, w, pts in ROUTES:
-        for a, b in zip(pts, pts[1:]):
-            t = pcbnew.PCB_TRACK(board)
-            t.SetStart(P(*a))
-            t.SetEnd(P(*b))
+        for sg in segments(pts):
+            if sg[0] == "line":
+                a, b = sg[1], sg[2]
+                t = pcbnew.PCB_TRACK(board)
+                t.SetStart(P(*a))
+                t.SetEnd(P(*b))
+                chords = [(a, b)]
+            else:
+                a, m, b = sg[1], sg[2], sg[3]
+                t = pcbnew.PCB_ARC(board)
+                t.SetStart(P(*a))
+                t.SetMid(P(*m))
+                t.SetEnd(P(*b))
+                q = arc_points(a, m, b)[0]
+                chords = list(zip(q, q[1:]))
             t.SetWidth(mm(w))
             t.SetLayer(layer_id[layer])
             t.SetNet(nets[net])
             t.SetLocked(True)
             board.Add(t)
-            obs.add_track("/" + net, layer, w, a, b)
+            for a, b in chords:
+                obs.add_track("/" + net, layer, w, a, b)
     for net, c, d, drill in VIAS:
         add_via(board, nets[net], c, d, drill)
         obs.add_via("/" + net, c, d, drill)
@@ -623,6 +686,18 @@ def autoroute(board, report, passes=40, runs=4):
     # inner layers are planes: not for routing
     s, n = re.subn(r"\(layer (In[12]\.Cu)\s*\(type signal\)", r"(layer \1 (type power)", s)
     assert n == 2, n
+    # KiCad writes an arc to the DSN as its chord only: add each arc as a fine polyline (fixed wire) so the
+    # router sees the real shape (the router's copy of these wires is dropped again on import)
+    wires = []
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_ARC":
+            continue
+        q = arc_points(UV(t.GetStart()), UV(t.GetMid()), UV(t.GetEnd()), n=12)[0]
+        xy = " ".join("%d %d" % (round((u + 100.0) * 1000), round(-(100.0 - v) * 1000)) for u, v in q)
+        wires.append('    (wire (path %s %d  %s)(net "%s")(type fix))' % (
+            t.GetLayerName(), round(pcbnew.ToMM(t.GetWidth()) * 1000), xy, t.GetNetname()))
+    k = s.index("(wiring") + len("(wiring")
+    s = s[:k] + "\n" + "\n".join(wires) + s[k:]
     if not os.path.exists(FREEROUTING):
         raise SystemExit("Freerouting not found: " + FREEROUTING)
     procs = []
