@@ -11,10 +11,12 @@ Steps (all reproducible from hat_design.py + this file):
 
 Coordinates are the HAT frame (u, v) used everywhere else: KiCad x = u + 100, y = 100 - v.
 """
+import hashlib
 import math
 import random
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -27,6 +29,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "microptz_hat.kicad_pcb")
 FREEROUTING = os.path.join(os.environ.get("LOCALAPPDATA", ""), "freerouting", "freerouting.exe")
 WORK = os.path.join(HERE, "out", "route")
+# the Freerouting result in use, kept in git: reused as long as the router's input (the DSN) is unchanged,
+# so regenerating gives the same board; `route_hat.py --reroute` runs Freerouting again
+SESSION = os.path.join(HERE, "route_session")
 
 CLR = 0.15            # copper clearance (board minimum)
 EDGE = 0.3            # copper to board edge
@@ -425,7 +430,7 @@ def build(board):
     for n, ni in nets.items():
         assert ni is not None, n
     for t in list(board.GetTracks()):
-        board.Remove(t)
+        board.Delete(t)            # (Remove() leaves the items to Python and breaks SWIG's typing afterwards)
     obs = Obstacles(board)
     layer_id = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
     for net, layer, w, pts in ROUTES:
@@ -625,6 +630,7 @@ def track_key(t):
 
 def import_session(pre, ses):
     """load the pre-route board, import one Freerouting session, score it"""
+    pcbnew.KIID.SeedGenerator(0x5E5)       # same session -> same UUIDs, whichever way we got here
     board = pcbnew.LoadBoard(pre)
     keep = {track_key(t) for t in board.GetTracks()}
     assert pcbnew.ImportSpecctraSES(board, ses), "SES import failed"
@@ -698,6 +704,15 @@ def autoroute(board, report, passes=40, runs=4):
             t.GetLayerName(), round(pcbnew.ToMM(t.GetWidth()) * 1000), xy, t.GetNetname()))
     k = s.index("(wiring") + len("(wiring")
     s = s[:k] + "\n" + "\n".join(wires) + s[k:]
+    digest = hashlib.sha256(s.split("\n", 1)[1].encode("utf-8")).hexdigest()     # line 1 holds the file path
+    kept_ses = os.path.join(SESSION, "hat.ses")
+    kept_dsn = os.path.join(SESSION, "dsn.sha256")
+    if "--reroute" not in sys.argv and os.path.exists(kept_ses) and os.path.exists(kept_dsn) \
+            and open(kept_dsn).read().strip() == digest:
+        b, score, nx = import_session(pre, kept_ses)
+        report.append("Freerouting: input unchanged, reused route_session/hat.ses (unrouted %d, vias %d, wire %.0f mm)"
+                      % score)
+        return b
     if not os.path.exists(FREEROUTING):
         raise SystemExit("Freerouting not found: " + FREEROUTING)
     procs = []
@@ -723,6 +738,10 @@ def autoroute(board, report, passes=40, runs=4):
             best = (b, score, k, nx)
     if best is None:
         raise SystemExit("Freerouting produced no session")
+    os.makedirs(SESSION, exist_ok=True)
+    shutil.copyfile(procs[best[2]][0], kept_ses)
+    with open(kept_dsn, "w", newline="\n") as f:
+        f.write(digest + "\n")
     report.append("Freerouting: %d runs x %d passes, kept run %d (removed %d router items on plane nets)"
                   % (runs, passes, best[2], best[3]))
     return best[0]
@@ -730,6 +749,7 @@ def autoroute(board, report, passes=40, runs=4):
 
 def main():
     report = []
+    pcbnew.KIID.SeedGenerator(0x407E)     # deterministic UUIDs for the hand routes and fan-out (see gen_kicad.main)
     board = pcbnew.LoadBoard(PCB)
     obs = build(board)
     report.append("hand routes: %d polylines, %d vias" % (len(ROUTES), len(VIAS)))

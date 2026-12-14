@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "micro PTZ v6 制御HAT 回路図")
-		(date "2026-12-12")
+		(date "2026-12-15")
 		(rev "0.1")
 		(company "micro PTZ v6")
 		(comment 1 "生成: cad/hat/gen_kicad.py（hat_design.py が元データ。直接編集すると再生成で上書き）")

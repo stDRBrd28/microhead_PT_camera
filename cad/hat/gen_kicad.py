@@ -26,7 +26,7 @@ PROJ = "microptz_hat"
 LIB = PROJ
 NS = uuid.UUID("6d1c7c1e-2f43-4c55-9d2e-7a2b0f6f6a01")
 ROOT_UUID = str(uuid.uuid5(NS, "root"))
-DATE = "2026-12-12"
+DATE = "2026-12-15"                 # design date: title blocks, and in place of "now" in all outputs
 REV = "0.1"
 
 
@@ -661,6 +661,10 @@ def build_pcb(sym_uuid):
 
 
 def main():
+    # every KiCad item made from here on gets its UUID from a seeded generator: the same design gives the same
+    # .kicad_pcb byte for byte (KiCad also sorts items by UUID when it saves), so git diffs show real changes only
+    import pcbnew
+    pcbnew.KIID.SeedGenerator(0x6D1C)
     write_footprints()
     write_project_files()
     sym_uuid, netpins = build_schematic()
