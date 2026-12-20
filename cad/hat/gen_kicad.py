@@ -658,6 +658,8 @@ def build_pcb(sym_uuid):
 
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(fn, board)
+    data = open(fn, "rb").read()                  # KiCad saves CRLF on Windows; the repo keeps LF
+    open(fn, "wb").write(data.replace(b"\r\n", b"\n"))
     return report
 
 

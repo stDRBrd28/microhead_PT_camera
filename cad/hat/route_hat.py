@@ -681,6 +681,13 @@ def shuffle_nets(dsn_text, seed):
     return dsn_text[:blocks[0][0]] + body + "\n  " + dsn_text[end:]
 
 
+def lf_only(path):
+    """KiCad saves with CRLF on Windows; the repository keeps .kicad_* files with LF (.gitattributes)."""
+    data = open(path, "rb").read()
+    if b"\r\n" in data:
+        open(path, "wb").write(data.replace(b"\r\n", b"\n"))
+
+
 def dsn_canon(s):
     """What the router reads from a DSN, in a fixed form.  KiCad writes some of it in no fixed order from
     run to run: the pins of a net, which footprint gets which numbered image ("C_0402::1" / "::2"), and
@@ -798,6 +805,7 @@ def main():
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     pcbnew.SaveBoard(PCB, board)
+    lf_only(PCB)
     tr = [t for t in board.GetTracks()]
     report.append("tracks %d, vias %d" % (sum(t.GetClass() != "PCB_VIA" for t in tr), sum(t.GetClass() == "PCB_VIA" for t in tr)))
     print("\n".join(report))
