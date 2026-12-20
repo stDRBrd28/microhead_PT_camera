@@ -308,6 +308,32 @@ def write_footprints():
         h=D.SCREW_HEAD_D, s=D.SPACER_D, hr=D.SCREW_HEAD_D / 2, sr=D.SPACER_D / 2,
         fab=st(0.1, "F.Fab"), fc=st(0.05, "F.CrtYd"), bc=st(0.05, "B.CrtYd")))
 
+    # J3: SHOU HAN FPC 0.5-10P CTXJ-H1.2 (LCSC C53282326): 0.5 mm FFC, 10 contacts, bottom contact, slider,
+    # 1.2 mm high.  Land pattern from LCSC's footprint for the part (pads 0.3 x 1.2, mounting pads 2.0 x 1.7 at
+    # +-4.25 / +2.55, body 11.0 wide from +0.60 to +4.84 in front of the pad row).  Origin as in KiCad's
+    # Molex 54548-1071 footprint (the part it replaces), the pad row 0.05 further from the board edge.
+    y0 = -0.975
+    fpc = ["""(footprint "FFC_SHOUHAN_FPC-0.5-10P-CTXJ-H1.2" (version 20241229) (generator "microptz_gen") (layer "F.Cu")
+      (descr "SHOU HAN FPC 0.5-10P CTXJ-H1.2 (LCSC C53282326): FFC/FPC 0.5 mm, 10 bottom contacts, slider, 1.2 mm high")
+      (tags "FFC FPC connector 0.5mm")
+      (property "Reference" "REF**" (at 0 %.3f 0) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
+      (property "Value" "FPC 0.5-10P" (at 0 %.3f 0) (layer "F.Fab") (effects (font (size 0.7 0.7) (thickness 0.1))))
+      (attr smd)""" % (y0 - 1.4, y0 + 2.2)]
+    fpc.append('(fp_rect (start -5.5 %.3f) (end 5.5 %.3f) %s)' % (y0 + 0.60, y0 + 4.84, st(0.1, "F.Fab")))
+    fpc.append('(fp_line (start -5.5 %.3f) (end 5.5 %.3f) %s)' % (y0 + 3.74, y0 + 3.74, st(0.1, "F.Fab")))   # slider
+    fpc.append('(fp_rect (start -5.75 %.3f) (end 5.75 %.3f) %s)' % (y0 - 0.85, y0 + 5.09, st(0.05, "F.CrtYd")))
+    for x in (-5.62, 5.62):
+        fpc.append('(fp_line (start %.2f %.3f) (end %.2f %.3f) %s)' % (x, y0 + 0.72, x, y0 + 1.45, st(0.12, "F.SilkS")))
+        fpc.append('(fp_line (start %.2f %.3f) (end %.2f %.3f) %s)' % (x, y0 + 3.65, x, y0 + 4.96, st(0.12, "F.SilkS")))
+    fpc.append('(fp_line (start -5.62 %.3f) (end 5.62 %.3f) %s)' % (y0 + 4.96, y0 + 4.96, st(0.12, "F.SilkS")))
+    fpc.append('(fp_line (start -2.6 %.3f) (end -2.6 %.3f) %s)' % (y0 - 0.75, y0 - 0.2, st(0.12, "F.SilkS")))   # pin 1
+    for n in range(10):
+        fpc.append('(pad "%d" smd rect (at %.2f %.3f) (size 0.3 1.2) (layers "F.Cu" "F.Paste" "F.Mask"))' % (n + 1, -2.25 + 0.5 * n, y0))
+    for x in (-4.25, 4.25):
+        fpc.append('(pad "MP" smd rect (at %.2f %.3f) (size 2.0 1.7) (layers "F.Cu" "F.Paste" "F.Mask"))' % (x, y0 + 2.55))
+    fpcfile = "\n".join(fpc) + ")"
+    fpfile("FFC_SHOUHAN_FPC-0.5-10P-CTXJ-H1.2", fpcfile)
+
     # RP2040-Zero: 18 x 23.5, origin = centre, USB-C at +y. Castellated pads 2.54 pitch, first 1.59 from the USB end.
     W, H = 18.0, 23.5
     pads = []

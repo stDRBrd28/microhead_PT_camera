@@ -5835,16 +5835,16 @@
 		(uuid "a3d60661-71ac-5166-bd91-bc7dd4c76d8c")
 		(property "Reference" "J3" (at 375.92 172.99 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
 		(property "Value" "FFC 10P 0.5" (at 375.92 204.2 0) (effects (font (size 1.27 1.27)) (justify left top)))
-		(property "Footprint" "Connector_FFC-FPC:Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal"
+		(property "Footprint" "microptz_hat:FFC_SHOUHAN_FPC-0.5-10P-CTXJ-H1.2"
 			(at 381 185.42 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "~" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Manufacturer" "Molex" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "54548-1071" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "LCSC" "C20008725" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Note" "高さ 1.2mm, 下接点。LCSC は在庫切れ（他社在庫は 3000 個リールのみ）"
+		(property "Manufacturer" "SHOU HAN" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "FPC 0.5-10P CTXJ-H1.2" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C53282326" (at 381 185.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Note" "高さ 1.2mm, 下接点, スライドロック（Molex 54548-1071 の代わり）"
 			(at 381 185.42 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)

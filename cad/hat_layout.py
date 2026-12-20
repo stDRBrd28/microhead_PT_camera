@@ -46,7 +46,7 @@ POGO = [("P1", "USB D+ (USB_DP)", 22.55, 1.92), ("P2", "USB D- (USB_DM)", 24.68,
 # outward-face parts: (ref, label, style, u0, u1, v0, v1, w0, w1)
 # body height [mm] by footprint name (prefix match); style for the 3D model / drawing
 HEIGHT = [("USB_C_Receptacle_GCT_USB4125", 3.2, "conn"), ("USB_Micro-B", 2.6, "conn"), ("JST_SH_", 2.95, "conn"),
-          ("Molex_54548", 1.2, "conn"), ("C_1206", 1.8, "cap"), ("C_0805", 1.25, "cap"), ("C_0603", 0.9, "cap"),
+          ("Molex_54548", 1.2, "conn"), ("FFC_SHOUHAN", 1.2, "conn"), ("C_1206", 1.8, "cap"), ("C_0805", 1.25, "cap"), ("C_0603", 0.9, "cap"),
           ("C_0402", 0.55, "cap"), ("R_0603", 0.5, "chip"), ("R_0402", 0.35, "chip"), ("Fuse_1206", 0.9, "chip"),
           ("L_0603", 0.9, "chip"), ("L_CommonModeChoke", 1.2, "chip"), ("D_SMF", 1.0, "chip"), ("D_SOD-323", 1.0, "chip"),
           ("D_SOD-523", 0.7, "chip"), ("SOT-23", 1.45, "chip"), ("QFN-24", 0.75, "chip"), ("HTSSOP-16", 1.2, "chip"),

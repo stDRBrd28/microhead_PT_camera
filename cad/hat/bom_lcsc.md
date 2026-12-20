@@ -1,11 +1,11 @@
 # HAT 部品表（LCSC）
 
-LCSC で全 54 部品（32 品目）の購入先を選びました。在庫と価格は **2026-12-20 時点** の値で、変わります。
+LCSC で全 54 部品（30 品目）の購入先を選びました。在庫と価格は **2026-12-20 時点**（J3 のみ 12-21）の値で、変わります。
 
 - 型番と LCSC 番号の元データは `hat_design.py`（各部品の `Manufacturer` / `MPN` / `LCSC` / `Note`）です。
 - `make_outputs.py` を実行すると、次の 2 つの BOM が出ます。
-  - `out/microptz_hat_bom.csv`：数量、部品番号、値、フットプリント、メーカー、型番、LCSC 番号、備考。
-  - `out/microptz_hat_bom_jlc.csv`：JLCPCB の部品実装に上げるときの列構成（Comment / Designator / Footprint / LCSC Part #）。
+  - `out/microptz_hat_bom.csv`：数量（Quantity）、部品番号、値、フットプリント、メーカー、型番、LCSC 番号、備考。LCSC の BOM アップロードにそのまま使えます。同じ LCSC 番号の部品（ポゴピン P1–P3 など）は 1 行にまとめています。
+  - `out/microptz_hat_bom_jlc.csv`：JLCPCB の部品実装に上げるときの列構成（Comment / Designator / Footprint / LCSC Part #）に Quantity を足したもの。
 - 在庫と価格は日々変わるので、この文書にだけ書き、BOM には入れていません。こうしておくと、git の差分に出るのは部品を変えたときだけになります。
 
 ## 一覧
@@ -43,8 +43,8 @@ LCSC で全 54 部品（32 品目）の購入先を選びました。在庫と�
 | 1 | C13 | 10n | Samsung | CL05B103KO5NNNC | [C318577](https://www.lcsc.com/product-detail/C318577.html) | 96,200 | 100 | 0.0043 | 0.43 | 0.43 |
 | 1 | U3 | DRV8833PWP | TI | DRV8833PWPR | [C50506](https://www.lcsc.com/product-detail/C50506.html) | 31,580 | 1 | 1.5911 | 1.59 | 7.96 |
 | 2 | R15 R16 | 0.5R 1% | UNI-ROYAL | 0603WAF500LT5E | [C45312](https://www.lcsc.com/product-detail/C45312.html) | 94,300 | 100 | 0.0044 | 0.44 | 0.44 |
-| 1 | J3 | FFC 10P 0.5 | Molex | 54548-1071 | [C20008725](https://www.lcsc.com/product-detail/C20008725.html) | **0** | 1 | 2.1190 | 2.12 | 10.60 |
-| | **合計** | | | | | | | | **27.69** | **81.39** |
+| 1 | J3 | FFC 10P 0.5 | SHOU HAN | FPC 0.5-10P CTXJ-H1.2 | [C53282326](https://www.lcsc.com/product-detail/C53282326.html) | 1,860 | 5 | 0.1407 | 0.70 | 0.70 |
+| | **合計** | | | | | | | | **26.28** | **71.49** |
 
 送料、関税、JLCPCB の実装費は含みません。金額の約 2 割は RP2040-Zero です。
 
@@ -52,7 +52,7 @@ LCSC で全 54 部品（32 品目）の購入先を選びました。在庫と�
 
 | 部品 | 状況 | 対応 |
 |---|---|---|
-| **J3** Molex 54548-1071 | LCSC 本体の在庫は 0 です。LCSC 経由の他社在庫は 3000 個リール単位のみで、試作には向きません。 | 他の通販で Molex 品を買うか、LCSC で在庫のある互換品に替えます。互換品にする場合はフットプリントと高さの確認が要ります（未決）。 |
+| **J3** SHOU HAN FPC 0.5-10P CTXJ-H1.2 | 在庫 1,860 個。Molex 54548-1071 が LCSC で入手できないため、この部品に替えました（下接点、スライドロック、高さ 1.2 mm）。 | フットプリントは LCSC 掲載データの寸法で作りました（`FFC_SHOUHAN_FPC-0.5-10P-CTXJ-H1.2`）。発注前にデータシートの推奨ランドと照合してください。 |
 | **J1** GCT USB4125-GF-A | LCSC 本体の在庫は 0 です。LCSC の「Other Suppliers」に 75 個（3–5 営業日、1 個 $1.35）と 7,000 個（1,000 個単位）があります。 | そのまま発注できます。後継の USB4135-GF-A（C5438410）は在庫がありますが、シェル脚が面実装で幅も広く、ねじ頭との隙間（1.0 mm）が足りないため、置き換えはできません。 |
 | **U1** RP2040-Zero | 在庫 78 個。 | 少量なら問題ありません。 |
 | **L1** Coilcraft 0805USB-901MLC | 在庫 544 個、1 個 $1.21。 | 代わりに TDK ACM2012-900-2P（C19972、在庫 8,145 個）が使えますが、ピンの対応とフットプリントの確認が要ります。 |

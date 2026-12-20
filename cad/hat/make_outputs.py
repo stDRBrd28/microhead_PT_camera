@@ -121,24 +121,27 @@ def main():
     run("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
         "-o", os.path.join(OUT, "microptz_hat_pos.csv"), PCB)
 
-    # BOM grouped by (value, footprint, part); the note of the first part in a group is kept
+    # BOM: one line per orderable part (same LCSC number = one line, e.g. the three pogo pins), with a
+    # Quantity column on every line (LCSC's BOM upload needs it).  Values that differ within a line are joined.
     groups = collections.OrderedDict()
     for ref, lib_id, value, fp, pins, fields in D.PARTS:
-        key = (value, fp.split(":")[1], fields.get("Manufacturer", ""), fields.get("MPN", ""), fields.get("LCSC", ""))
-        g = groups.setdefault(key, {"refs": [], "note": ""})
+        key = (fp.split(":")[1], fields.get("Manufacturer", ""), fields.get("MPN", ""), fields.get("LCSC", ""))
+        g = groups.setdefault(key, {"refs": [], "values": [], "note": ""})
         g["refs"].append(ref)
+        if value not in g["values"]:
+            g["values"].append(value)
         g["note"] = g["note"] or fields.get("Note", "")
     with open(os.path.join(OUT, "microptz_hat_bom.csv"), "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["Qty", "References", "Value", "Footprint", "Manufacturer", "MPN", "LCSC", "Note"])
-        for (value, fp, mfr, mpn, lcsc), g in groups.items():
-            w.writerow([len(g["refs"]), " ".join(g["refs"]), value, fp, mfr, mpn, lcsc, g["note"]])
-    # the same BOM in the column layout of JLCPCB's assembly upload
+        w.writerow(["Quantity", "Designator", "Value", "Footprint", "Manufacturer", "MPN", "LCSC", "Note"])
+        for (fp, mfr, mpn, lcsc), g in groups.items():
+            w.writerow([len(g["refs"]), " ".join(g["refs"]), " / ".join(g["values"]), fp, mfr, mpn, lcsc, g["note"]])
+    # the same BOM in the column layout of JLCPCB's assembly upload (plus Quantity)
     with open(os.path.join(OUT, "microptz_hat_bom_jlc.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (value, fp, mfr, mpn, lcsc), g in groups.items():
-            w.writerow([value, ",".join(g["refs"]), fp, lcsc])
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #", "Quantity"])
+        for (fp, mfr, mpn, lcsc), g in groups.items():
+            w.writerow([" / ".join(g["values"]), ",".join(g["refs"]), fp, lcsc, len(g["refs"])])
     print("BOM: %d lines, %d parts" % (len(groups), len(D.PARTS)))
     stamp_dates(OUT)
     return 1 if (erc_v or drc_v or unrouted) else 0

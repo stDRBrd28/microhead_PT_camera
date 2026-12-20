@@ -535,12 +535,12 @@
   {
    "ref": "J3",
    "value": "FFC 10P 0.5",
-   "footprint": "Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal",
+   "footprint": "FFC_SHOUHAN_FPC-0.5-10P-CTXJ-H1.2",
    "side": "F",
-   "u0": 20.4,
-   "u1": 30.6,
-   "v0": 24.3,
-   "v1": 28.85
+   "u0": 20.0,
+   "u1": 31.0,
+   "v0": 24.21,
+   "v1": 28.45
   }
  ]
 }

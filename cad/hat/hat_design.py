@@ -177,10 +177,10 @@ PARTS = [
     C("C14", "100n", "ISEN_A_ADC", "GND"),
     C("C15", "100n", "ISEN_B_ADC", "GND"),
     ("J3", "Connector_Generic_MountingPin:Conn_01x10_MountingPin", "FFC 10P 0.5",
-     "Connector_FFC-FPC:Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal",
+     "microptz_hat:FFC_SHOUHAN_FPC-0.5-10P-CTXJ-H1.2",
      {"1": "M_TILT+", "2": "M_TILT-", "3": "M_PAN-", "4": "M_PAN+", "5": "GND", "6": "+3V3",
       "7": "SDA0", "8": "SCL0", "9": "SDA1", "10": "SCL1", "MP": "GND"},
-     part("Molex", "54548-1071", "C20008725", "高さ 1.2mm, 下接点。LCSC は在庫切れ（他社在庫は 3000 個リールのみ）")),
+     part("SHOU HAN", "FPC 0.5-10P CTXJ-H1.2", "C53282326", "高さ 1.2mm, 下接点, スライドロック（Molex 54548-1071 の代わり）")),
 ]
 
 # power flags (schematic only): nets that are driven by passive parts
@@ -237,8 +237,9 @@ PLACE = {
     "C13": (34.95, 12.0, 0, "F"),
     "R12": (30.6, 17.6, 270, "F"),
     "R15": (31.9, 17.4, 270, "F"), "R16": (29.3, 17.4, 270, "F"),   # ISEN pins are boxed in by the motor pairs: via to B, then here
-    "J3": (25.5, ("back", 28.9), 0, "F"),       # at the +v edge, opening facing -v: the FFC comes down from the
-                                                # cable layer (w 4.85) in front of it, like the J2 plug
+    "J3": (25.5, 28.075, 0, "F"),               # at the +v edge, opening facing -v: the FFC comes down from the
+                                                # cable layer (w 4.85) in front of it, like the J2 plug.  Origin where
+                                                # the Molex 54548 footprint had it, so the pads stay where they were
     # ---- top strip between J3 and the header: I2C pull-ups, UART series resistors
     "R11": (37.0, 25.3, 90, "F"), "R10": (38.1, 25.3, 90, "F"),
     "R9": (39.2, 25.3, 90, "F"), "R8": (40.3, 25.3, 90, "F"),
