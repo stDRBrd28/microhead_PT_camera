@@ -30,12 +30,38 @@ FP_C0805 = "Capacitor_SMD:C_0805_2012Metric"
 FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
 
 
+# Ordering info: every part carries Manufacturer / MPN / LCSC (LCSC part number) and, where
+# useful, a Note.  Chosen on LCSC 2026-12-20 (stock and prices of that day: bom_lcsc.md).
+def part(mfr, mpn, lcsc, note=None):
+    f = {"Manufacturer": mfr, "MPN": mpn, "LCSC": lcsc}
+    if note:
+        f["Note"] = note
+    return f
+
+
+# resistors and capacitors: one part per (value, footprint)
+PASSIVES = {
+    ("5.1k", FP_R0402): part("UNI-ROYAL", "0402WGF5101TCE", "C25905"),
+    ("1k", FP_R0402): part("UNI-ROYAL", "0402WGF1001TCE", "C11702"),
+    ("4.7k", FP_R0402): part("UNI-ROYAL", "0402WGF4701TCE", "C25900"),
+    ("10k", FP_R0402): part("UNI-ROYAL", "0402WGF1002TCE", "C25744"),
+    ("0.5R 1%", "Resistor_SMD:R_0603_1608Metric"): part("UNI-ROYAL", "0603WAF500LT5E", "C45312"),
+    ("100n", FP_C0402): part("Samsung", "CL05B104KB54PNC", "C307331", "50V X7R"),
+    ("10n", FP_C0402): part("Samsung", "CL05B103KO5NNNC", "C318577", "16V X7R"),
+    ("1u", FP_C0402): part("Samsung", "CL05A105KA5NQNC", "C52923", "25V X5R"),
+    ("2.2u 10V", FP_C0402): part("Samsung", "CL05A225KP5NSNC", "C107369", "10V X5R"),
+    ("10u", FP_C0603): part("Samsung", "CL10A106MO8NQNC", "C92487", "16V X5R"),
+    ("22u 10V", FP_C0603): part("Samsung", "CL10A226MP8NUNE", "C86295", "10V X5R"),
+    ("47u 10V", FP_C1206): part("Samsung", "CL31A476MPHNNNE", "C96123", "10V X5R"),
+}
+
+
 def R(ref, val, a, b, fp=FP_R0402, **f):
-    return (ref, "Device:R", val, fp, {"1": a, "2": b}, f)
+    return (ref, "Device:R", val, fp, {"1": a, "2": b}, dict(PASSIVES[(val, fp)], **f))
 
 
 def C(ref, val, a, b, fp=FP_C0402, **f):
-    return (ref, "Device:C", val, fp, {"1": a, "2": b}, f)
+    return (ref, "Device:C", val, fp, {"1": a, "2": b}, dict(PASSIVES[(val, fp)], **f))
 
 
 # Only pins 1-10 of the Pi's 40-pin header are used: a 2x5 header (soldered to both boards,
@@ -66,64 +92,66 @@ PARTS = [
     ("J1", "Connector:USB_C_Receptacle_PowerOnly_6P", "USB-C 6P",
      "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal",
      {"A9": "VBUS_IN", "B9": "VBUS_IN", "A12": "GND", "B12": "GND", "A5": "CC1", "B5": "CC2", "SH": "GND"},
-     {"MPN": "GCT USB4125-GF-A (6P 電源専用, 同等品可)"}),
+     part("GCT", "USB4125-GF-A", "C3151650", "6P 電源専用。LCSC 本体は在庫切れ、LCSC 経由の他社在庫あり")),
     R("R1", "5.1k", "CC1", "GND"),
     R("R2", "5.1k", "CC2", "GND"),
     ("F1", "Device:Polyfuse", "PTC 2A", "Fuse:Fuse_1206_3216Metric", {"1": "VBUS_IN", "2": "+5V"},
-     {"MPN": "1206 PTC Ihold 2A / 6V (例 Littelfuse 1206L200SL)"}),
+     part("Littelfuse", "1206L200SLYR", "C2153854", "Ihold 2A / Itrip 4A / 6V")),
     ("D1", "Device:D_Zener", "SMF5.0A", "Diode_SMD:D_SMF", {"1": "+5V", "2": "GND"},
-     {"MPN": "SMF5.0A (TVS 5V 単方向)"}),
+     part("Littelfuse", "SMF5.0A", "C151296", "TVS 5V 単方向")),
     C("C1", "47u 10V", "+5V", "GND", FP_C1206),
     ("D2", "Device:D_Schottky", "B5819WS", "Diode_SMD:D_SOD-323", {"1": "+5V_RP", "2": "+5V"},
-     {"MPN": "B5819WS (1A 40V)", "Note": "RP2040-Zero の 5V は USB VBUS 直結。PC 接続時の逆流防止"}),
+     part("MDD", "B5819WS", "C64886", "1A 40V。RP2040-Zero の 5V は USB VBUS 直結なので、PC 接続時の逆流防止")),
     # ---- Pi: 2x5 header on pins 1-10 (soldered, body between the boards) and pogo pins to the USB test pads
     ("J5", "Connector_Generic:Conn_02x05_Odd_Even", "Pi pins 1-10", "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
-     HDR, {"MPN": "2x5 ピンヘッダ 樹脂高 2.5mm（Pi と HAT の両方に半田付け）"}),
+     HDR, part("JXTCONN", "PZ2.54-2X5P-H25", "C42431818", "樹脂高 2.5mm, 嵌合側 6mm / 端子側 3mm。Pi と HAT の両方に半田付け")),
     R("R3", "1k", "PI_TXD", "RP_RX"),
     R("R4", "1k", "RP_TX", "PI_RXD"),
     ("P1", "Connector_Generic:Conn_01x01", "Pogo USB_DP", "microptz_hat:Pogo_SMD_D2.0", {"1": "PI_D+"},
-     {"MPN": "SMD ポゴピン 自由長3.0/作動2.3 (例 KERUI KTR30003UT01-R C55342459, 外径要確認)"}),
-    ("P2", "Connector_Generic:Conn_01x01", "Pogo USB_DM", "microptz_hat:Pogo_SMD_D2.0", {"1": "PI_D-"}, {}),
-    ("P3", "Connector_Generic:Conn_01x01", "Pogo GND", "microptz_hat:Pogo_SMD_D2.0", {"1": "GND"}, {}),
+     part("KERUI", "KTR30003UT01-R", "C55342459", "SMD ポゴピン 自由長 3.0 / 作動 2.3 mm。外径はフットプリント φ2.0 と要照合")),
+    ("P2", "Connector_Generic:Conn_01x01", "Pogo USB_DM", "microptz_hat:Pogo_SMD_D2.0", {"1": "PI_D-"},
+     part("KERUI", "KTR30003UT01-R", "C55342459")),
+    ("P3", "Connector_Generic:Conn_01x01", "Pogo GND", "microptz_hat:Pogo_SMD_D2.0", {"1": "GND"},
+     part("KERUI", "KTR30003UT01-R", "C55342459")),
     ("L1", "Device:Filter_EMI_CommonMode", "90R@100MHz", "Inductor_SMD:L_CommonModeChoke_Coilcraft_0805USB",
      {"1": "PI_D+", "2": "HUB_D+", "4": "PI_D-", "3": "HUB_D-"},   # windings 1-2 / 4-3, dots on 1 and 4 (same end)
-     {"MPN": "Coilcraft 0805USB-901MLC (90R@100MHz; 巻線 1-2 / 4-3、ドットは 1 と 4。代替品はピン対応を確認)"}),
+     part("Coilcraft", "0805USB-901MLC", "C5441587", "90R@100MHz。巻線 1-2 / 4-3、ドットは 1 と 4。代替品はピン対応を確認")),
     # ---- USB hub
     ("U2", "microptz_hat:CH334F", "CH334F", "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm", HUB,
-     {"MPN": "WCH CH334F", "LCSC": "C5187527"}),
+     part("WCH", "CH334F", "C5187527")),
     C("C2", "1u", "+5V", "GND"),
     C("C3", "10u", "VDD33_HUB", "GND", FP_C0603),
     C("C4", "100n", "VDD33_HUB", "GND"),
     ("Y1", "Device:Crystal_GND24", "12MHz", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
      {"1": "XI", "3": "XO", "2": "GND", "4": "GND"},
-     {"MPN": "12MHz 3225 CL 8-10pF（XI/XO 内蔵 16pF のため外付けコンデンサなし）"}),
+     part("Yajingxin", "TXM12M0004322CBCDO00T", "C362368", "CL 9pF ±10ppm。XI/XO 内蔵 16pF のため外付けコンデンサなし")),
     R("R5", "10k", "HUB_OC#", "VDD33_HUB"),
     ("D3", "Device:D_Schottky", "RB521S-30", "Diode_SMD:D_SOD-523", {"1": "RP_HUBRST", "2": "HUB_RST#"},
-     {"MPN": "RB521S-30", "Note": "RP2040 からハブをリセット（データシート 図3-2-2、CDP を起動させない）"}),
+     part("JSCJ", "RB521S-30", "C8523", "RP2040 からハブをリセット（データシート 図3-2-2、CDP を起動させない）")),
     # ---- downstream: camera (J2) and LAN adapter (J4), each behind a current-limited switch
     ("U5", "Power_Management:TPS2051CDBV", "TPS2051C", "Package_TO_SOT_SMD:SOT-23-5",
-     {"5": "+5V", "1": "VBUS_CAM", "2": "GND", "4": "CAM_EN", "3": "HUB_OC#"}, {"MPN": "TI TPS2051CDBVR"}),
+     {"5": "+5V", "1": "VBUS_CAM", "2": "GND", "4": "CAM_EN", "3": "HUB_OC#"}, part("TI", "TPS2051CDBVR", "C129581")),
     C("C5", "1u", "+5V", "GND"),
     C("C6", "10u", "VBUS_CAM", "GND", FP_C0603),
     R("R6", "10k", "CAM_EN", "+3V3"),
     ("J2", "Connector_Generic_MountingPin:Conn_01x05_MountingPin", "CAM USB SH5P",
      "Connector_JST:JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal",
      {"1": "VBUS_CAM", "2": "CAM_D+", "3": "CAM_D-", "4": "GND", "5": "GND", "MP": "GND"},
-     {"MPN": "JST SM05B-SRSS-TB", "Note": "HAT 側は 5V/D+/D-/GND/GND（配線を交差させないための順）。カメラ側の配置に合わせてハーネスで入れ替える"}),
+     part("JST", "SM05B-SRSS-TB(LF)(SN)", "C136657", "HAT 側は 5V/D+/D-/GND/GND（配線を交差させないための順）。カメラ側の配置に合わせてハーネスで入れ替える")),
     ("U6", "Power_Management:TPS2051CDBV", "TPS2051C", "Package_TO_SOT_SMD:SOT-23-5",
-     {"5": "+5V", "1": "VBUS_LAN", "2": "GND", "4": "LAN_EN", "3": "HUB_OC#"}, {"MPN": "TI TPS2051CDBVR"}),
+     {"5": "+5V", "1": "VBUS_LAN", "2": "GND", "4": "LAN_EN", "3": "HUB_OC#"}, part("TI", "TPS2051CDBVR", "C129581")),
     C("C7", "1u", "+5V", "GND"),
     C("C8", "10u", "VBUS_LAN", "GND", FP_C0603),
     R("R7", "10k", "LAN_EN", "+3V3"),
     ("U4", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6",
      {"1": "LAN_D-", "6": "LAN_D-", "3": "LAN_D+", "4": "LAN_D+", "2": "GND", "5": "+5V"},
-     {"MPN": "ST USBLC6-2SC6"}),
+     part("ST", "USBLC6-2SC6", "C7519")),
     ("J4", "microptz_hat:USB_Micro_B_Receptacle", "micro-USB (LAN)", "Connector_USB:USB_Micro-B_XKB_U254-051T-4BH83-F1S",
      {"1": "VBUS_LAN", "2": "LAN_D-", "3": "LAN_D+", "4": NC, "5": "GND", "SH": "GND"},
-     {"MPN": "XKB U254-051T-4BH83-F1S", "LCSC": "C397452"}),
+     part("XKB", "U254-051T-4BH83-F1S", "C397452")),
     # ---- RP2040-Zero and its small parts
     ("U1", "microptz_hat:RP2040-Zero", "RP2040-Zero", "microptz_hat:RP2040-Zero_Castellated", RP,
-     {"MPN": "Waveshare RP2040-Zero（キャスタレーションで面実装）"}),
+     part("Waveshare", "RP2040-Zero", "C5350143", "キャスタレーションで面実装（手はんだ）")),
     R("R8", "4.7k", "SDA0", "+3V3"),
     R("R9", "4.7k", "SCL0", "+3V3"),
     R("R10", "4.7k", "SDA1", "+3V3"),
@@ -134,14 +162,14 @@ PARTS = [
     C("C9", "100n", "V5_MON", "GND"),
     # ---- motor driver
     ("FB1", "Device:FerriteBead", "120R 2A", "Inductor_SMD:L_0603_1608Metric", {"1": "+5V", "2": "VM"},
-     {"MPN": "Murata BLM18PG121SN1 (0603, 2A)"}),
-    C("C10", "22u 10V", "VM", "GND", FP_C0603),     # e.g. GRM188R61A226ME15
+     part("Murata", "BLM18PG121SN1D", "C14709", "120R@100MHz, 2A")),
+    C("C10", "22u 10V", "VM", "GND", FP_C0603),
     C("C11", "100n", "VM", "GND"),
-    C("C12", "2.2u 10V", "VINT", "GND"),          # 0402 (e.g. GRM155R61A225KE95): fits between the U3 pins
+    C("C12", "2.2u 10V", "VINT", "GND"),          # 0402: fits between the U3 pins
     C("C13", "10n", "VCP", "VM"),
     ("U3", "Driver_Motor:DRV8833PWP", "DRV8833PWP",
      "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm", DRV,
-     {"MPN": "TI DRV8833PWPR"}),
+     part("TI", "DRV8833PWPR", "C50506")),
     R("R15", "0.5R 1%", "ISEN_A", "GND", "Resistor_SMD:R_0603_1608Metric"),
     R("R16", "0.5R 1%", "ISEN_B", "GND", "Resistor_SMD:R_0603_1608Metric"),
     R("R17", "1k", "ISEN_A", "ISEN_A_ADC"),
@@ -152,7 +180,7 @@ PARTS = [
      "Connector_FFC-FPC:Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal",
      {"1": "M_TILT+", "2": "M_TILT-", "3": "M_PAN-", "4": "M_PAN+", "5": "GND", "6": "+3V3",
       "7": "SDA0", "8": "SCL0", "9": "SDA1", "10": "SCL1", "MP": "GND"},
-     {"MPN": "Molex 54548-1071 (高さ 1.2mm, 下接点)"}),
+     part("Molex", "54548-1071", "C20008725", "高さ 1.2mm, 下接点。LCSC は在庫切れ（他社在庫は 3000 個リールのみ）")),
 ]
 
 # power flags (schematic only): nets that are driven by passive parts

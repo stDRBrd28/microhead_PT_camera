@@ -17,7 +17,8 @@ Pi Zero 2 W の下に付ける 65×30 mm のHATです。回路図・部品配置
 | `out/microptz_hat_copper.pdf` | 配線図（F.Cu / In1 GND / In2 +5V / B.Cu の4ページ） |
 | `out/render_top.png` / `render_bottom.png` | 3D レンダ |
 | `out/microptz_hat_fab.zip`（`out/fab/`） | 製造データ：ガーバー（Protel 拡張子）、ドリル（Excellon, mm, PTH/NPTH 別）、ジョブファイル |
-| `out/microptz_hat_bom.csv`, `out/microptz_hat_pos.csv` | BOM（32行・54点）、実装座標 |
+| `out/microptz_hat_bom.csv`, `out/microptz_hat_bom_jlc.csv`, `out/microptz_hat_pos.csv` | BOM（32行・54点、メーカー・型番・LCSC 番号付き）、同じ BOM の JLCPCB 用の列構成、実装座標 |
+| `bom_lcsc.md` | LCSC での部品選定（2026-12-20 時点の在庫・価格、要注意の部品） |
 
 再生成：
 
@@ -164,7 +165,7 @@ GP2–5 と GP26/27 は、配線で交差しないように入れ替えていま
 
 **再現性（git の差分を本当の変更だけにするため）**
 - KiCad の内部 ID（UUID）は固定シードの乱数で振るので、同じ設計からは同じ `.kicad_pcb` / `.kicad_sch` / `.kicad_pro` がバイト単位で同じに出ます。
-- Freerouting の結果は `route_session/hat.ses` に保存してあり（git 管理）、ルータへの入力（DSN）が変わらない限りそれを読み込みます。配線をやり直させたいときは `route_hat.py --reroute`。入力が変わったときは自動でやり直し、新しい結果を保存します。
+- Freerouting の結果は `route_session/hat.ses` に保存してあり（git 管理）、ルータへの入力（DSN）が変わらない限りそれを読み込みます。KiCad は DSN の一部（ネットのピン順、部品形状の番号の振り方、外形の始点）を実行ごとに違う順で書くので、比べるのは並びをそろえた中身の指紋です（`route_hat.dsn_canon`）。配線をやり直させたいときは `route_hat.py --reroute`。入力が変わったときは自動でやり直し、新しい結果を保存します。
 - ガーバー・ドリル・PDF・json の作成日時は、実行時刻ではなく設計日付（`gen_kicad.py` の `DATE`）にそろえます。zip の中の日時も同じです。版を出すときは `DATE` と `REV` を更新してください。
 - 3D レンダは光線追跡のノイズで毎回少し変わるので、基板ファイルが変わったときだけ描き直します（`out/render.sha256`）。
 
@@ -196,8 +197,8 @@ GP2–5 と GP26/27 は、配線で交差しないように入れ替えていま
 
 1. **J2 のピン配置**：HAT 側は 1 VBUS / 2 D+ / 3 D− / 4–5 GND（配線が交差しない順）。カメラ側の SH 5P のピン順は実物で確認して、ハーネスで合わせてください。
 2. **差動インピーダンス**：0.15/0.18 mm は JLC 0.8 mm 4層の見積もりです。発注するメーカーのスタックアップで計算し直してください。
-3. **ポゴピンの外径**：P1–P2 の間隔が 2.13 mm しかないので、φ1.8 以下が望ましいです。候補の KTR30003UT01-R は外径が未確認です。
-4. **PTC の型番**と**水晶の CL**：BOM には仕様だけ書いています。
+3. **ポゴピンの外径**：P1–P2 の間隔が 2.13 mm しかないので、φ1.8 以下が望ましいです。選んだ KTR30003UT01-R（LCSC C55342459）は外径が未確認です。
+4. **J3（Molex 54548-1071）の入手性**：LCSC に在庫がありません（他社在庫は 3000 個リールのみ）。他の通販で買うか、互換品に替えるかを決める必要があります（`bom_lcsc.md`）。
 5. **ヘッダの足**：F 側に突き出す分は 1.5 mm 以下に切ります。上を通るケーブル（w 4.85）との干渉を避けるためです。
 6. **カメラ（UVC）をハブ経由でつないだときの帯域・安定性**は、試作前に評価ボードで確かめることを推奨します。
 7. RP2040-Zero は RUN/SWD が出ていません。書き込みは USB-C（BOOTSEL）で行います。ファームの BOOTSEL 再起動（`hook_reboot(true)`）も使えます。

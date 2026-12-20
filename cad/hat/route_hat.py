@@ -24,6 +24,7 @@ import pcbnew
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hat_design as D
+import kisexpr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "microptz_hat.kicad_pcb")
@@ -680,6 +681,41 @@ def shuffle_nets(dsn_text, seed):
     return dsn_text[:blocks[0][0]] + body + "\n  " + dsn_text[end:]
 
 
+def dsn_canon(s):
+    """What the router reads from a DSN, in a fixed form.  KiCad writes some of it in no fixed order from
+    run to run: the pins of a net, which footprint gets which numbered image ("C_0402::1" / "::2"), and
+    where an outline polygon starts.  So: pin lists are sorted, each placed part carries its own image
+    (outlines left out: the router does not route against them), and the sub-lists of every list are
+    sorted (atoms, e.g. coordinates, keep their order).  Line 1 holds the file path and is skipped."""
+    body = s.split("\n", 1)[1].replace('(string_quote ")', "(string_quote)")
+    tree = kisexpr.parse("(pcb " + body)
+
+    def canon(x):
+        if not isinstance(x, list):
+            return str(x)
+        if x and x[0] == "pins":
+            return ["pins"] + sorted(str(a) for a in x[1:])
+        kids = [canon(c) for c in x if not (isinstance(c, list) and c and c[0] == "outline")]
+        return [c for c in kids if not isinstance(c, list)] + sorted((c for c in kids if isinstance(c, list)), key=repr)
+
+    library = next(c for c in tree if isinstance(c, list) and c[0] == "library")
+    images = {str(c[1]): canon(c[2:]) for c in library if isinstance(c, list) and c[0] == "image"}
+    places = []
+    for sec in tree:
+        if isinstance(sec, list) and sec[0] == "placement":
+            for comp in sec[1:]:
+                for pl in comp[2:]:
+                    places.append(canon(pl) + [images[str(comp[1])]])
+    rest = [c for c in tree[1:] if not (isinstance(c, list) and c[0] == "placement")]
+    lib = [c for c in library if not (isinstance(c, list) and c[0] == "image")]
+    rest = [lib if c is library else c for c in rest]
+    return [canon(rest), sorted(places, key=repr)]
+
+
+def dsn_digest(s):
+    return hashlib.sha256(repr(dsn_canon(s)).encode("utf-8")).hexdigest()
+
+
 def autoroute(board, report, passes=40, runs=4):
     """Run Freerouting several times in parallel, each with the nets in another (fixed) order, and keep the
     cleanest result: no unrouted connection first, then fewest vias, then the shortest wire."""
@@ -704,7 +740,7 @@ def autoroute(board, report, passes=40, runs=4):
             t.GetLayerName(), round(pcbnew.ToMM(t.GetWidth()) * 1000), xy, t.GetNetname()))
     k = s.index("(wiring") + len("(wiring")
     s = s[:k] + "\n" + "\n".join(wires) + s[k:]
-    digest = hashlib.sha256(s.split("\n", 1)[1].encode("utf-8")).hexdigest()     # line 1 holds the file path
+    digest = dsn_digest(s)
     kept_ses = os.path.join(SESSION, "hat.ses")
     kept_dsn = os.path.join(SESSION, "dsn.sha256")
     if "--reroute" not in sys.argv and os.path.exists(kept_ses) and os.path.exists(kept_dsn) \

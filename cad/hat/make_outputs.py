@@ -2,7 +2,7 @@
 """
 Regenerate the HAT project and every output in out/:
   ERC / DRC reports (json), schematic PDF, placement drawings (PDF), 3D renders (PNG),
-  BOM (CSV, grouped), footprint positions (CSV).
+  BOM (CSV, grouped; plus the JLCPCB upload layout), footprint positions (CSV).
 Run:  "C:/Program Files/KiCad/10.0/bin/python.exe" make_outputs.py
 Exit code 1 if ERC or DRC (excluding not-yet-routed connections) reports anything.
 """
@@ -121,16 +121,24 @@ def main():
     run("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
         "-o", os.path.join(OUT, "microptz_hat_pos.csv"), PCB)
 
-    # BOM grouped by (value, footprint, MPN)
+    # BOM grouped by (value, footprint, part); the note of the first part in a group is kept
     groups = collections.OrderedDict()
     for ref, lib_id, value, fp, pins, fields in D.PARTS:
-        key = (value, fp.split(":")[1], fields.get("MPN", ""), fields.get("LCSC", ""))
-        groups.setdefault(key, []).append(ref)
+        key = (value, fp.split(":")[1], fields.get("Manufacturer", ""), fields.get("MPN", ""), fields.get("LCSC", ""))
+        g = groups.setdefault(key, {"refs": [], "note": ""})
+        g["refs"].append(ref)
+        g["note"] = g["note"] or fields.get("Note", "")
     with open(os.path.join(OUT, "microptz_hat_bom.csv"), "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["Qty", "References", "Value", "Footprint", "MPN / 仕様", "LCSC"])
-        for (value, fp, mpn, lcsc), refs in groups.items():
-            w.writerow([len(refs), " ".join(refs), value, fp, mpn, lcsc])
+        w.writerow(["Qty", "References", "Value", "Footprint", "Manufacturer", "MPN", "LCSC", "Note"])
+        for (value, fp, mfr, mpn, lcsc), g in groups.items():
+            w.writerow([len(g["refs"]), " ".join(g["refs"]), value, fp, mfr, mpn, lcsc, g["note"]])
+    # the same BOM in the column layout of JLCPCB's assembly upload
+    with open(os.path.join(OUT, "microptz_hat_bom_jlc.csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+        for (value, fp, mfr, mpn, lcsc), g in groups.items():
+            w.writerow([value, ",".join(g["refs"]), fp, lcsc])
     print("BOM: %d lines, %d parts" % (len(groups), len(D.PARTS)))
     stamp_dates(OUT)
     return 1 if (erc_v or drc_v or unrouted) else 0

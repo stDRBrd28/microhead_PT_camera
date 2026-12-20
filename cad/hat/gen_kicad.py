@@ -350,11 +350,12 @@ def net_settings():
                 "name": name, "pcb_color": "rgba(0, 0, 0, 0.000)", "priority": prio,
                 "schematic_color": "rgba(0, 0, 0, 0.000)", "track_width": track, "tuning_profile": "",
                 "via_diameter": via, "via_drill": drill, "wire_width": 6}
+    # Default first, then by name: the order KiCad itself saves them in (so a save from KiCad changes nothing)
     classes = [cls("Default", 0.15, prio=2147483647),
-               cls("USB", 0.15, prio=1),
-               cls("Power", 0.5, via=0.6, drill=0.3, prio=2),
+               cls("3V3", 0.25, prio=4),
                cls("Motor", 0.3, prio=3),
-               cls("3V3", 0.25, prio=4)]
+               cls("Power", 0.5, via=0.6, drill=0.3, prio=2),
+               cls("USB", 0.15, prio=1)]
     pats = [("USB", "/*_D+"), ("USB", "/*_D-"),
             ("Power", "/GND"), ("Power", "/+5V"), ("Power", "/VBUS_IN"), ("Power", "/VBUS_CAM"),
             ("Power", "/VBUS_LAN"), ("Power", "/VM"), ("Power", "/+5V_RP"),
