@@ -31,11 +31,14 @@ one-piece shells). r2 keeps the outer size and splits them:
 
 r3 (camera flex): r2 drew the flex as pieces that did not connect and needed about 230 mm. The real one is 6 mm wide and
 90 mm long, so its route was designed first and the parts around it (outer size of the case unchanged):
-  * lane for the flex on the left of the head, beside the keel: the sensor sits 0.8 mm right of the pan axis, the head is
-    16.1 mm wide. The flex loops freely about the tilt axis there; no channel or cover on the arm any more.
+  * the flex leaves the bottom edge of the module (r4; r3 assumed the side edge): hairpin, up behind the module, one fold to the
+    left, one fold down. A module with the flex at the top is mounted upside down and the picture turned 180 deg in software.
+  * lane for the flex on the left of the head, beside the keel: the head is 15.3 mm wide, the sensor is on the pan axis,
+    0.4 mm above the tilt axis. The flex loops freely about the tilt axis there; no channel or cover on the arm any more.
   * the yoke has a round disc that closes the top of the column; the flex goes through it and is folded under it.
   * pan loop = one U-shaped loop in the chamber (was: 4-turn spring). +-170 deg kept.
   * the ISP board stands right behind the column (was: below it), so the flex leaves the column at z = -14.
+  * pan loop 28.5 mm (r3: 36); 26 to 36 mm works, which takes up the tolerance of the flex length.
   Loop shapes: fpc_path.py -> fpc_path.json.
 
 Head (gears hidden):
@@ -69,8 +72,8 @@ OUT = os.environ.get("MICROPTZ_OUT", r"D:\Downloads\claude_microPTZ\cad")
 M = 0.3
 SENSOR = (8.5, 3.5, 8.5)          # W(x) x D(y, without lens) x H(z)   ** measure **
 LENS_R, LENS_L = 2.3, 1.5
-SX0 = 0.8                         # sensor centre, right of the pan axis: makes room for the flex lane on the left
-HEAD_R, HEAD_XL, HEAD_XR = 5.6, -10.4, 5.7
+SX0, SY0, SZ0 = 0.0, 0.5, 0.4      # sensor: on the pan axis; a little forward and up = room behind and below it for the flex
+HEAD_R, HEAD_XL, HEAD_XR = 5.6, -10.4, 4.9
 FPC_L = 90.0                      # camera flex, measured by the user (6 x 90)
 FPC_X = -6.7                      # middle of the flex lane
 LANE = (-9.85, -3.55)
@@ -88,7 +91,7 @@ FIN_R, FIN_RHO = CAV_R + 0.75, 8.35
 SLOT_HW = 1.05
 
 ARM_L = (-12.0, -10.6)
-ARM_R = (6.3, 7.5)
+ARM_R = (5.5, 6.7)
 ARM_HW, ARM_HWL = 3.9, 3.0        # the left arm is narrower: it has to stay inside the column's circle
 Z_BAR1 = ZT - FIN_RHO - 0.4
 Z_BAR0 = Z_BAR1 - 1.4
@@ -264,11 +267,12 @@ def frange(a, b, s):
 
 # ======================================================= moving head (tilt)
 sx, sy, sz = SENSOR
-y_back, y_front = -sy / 2 - 0.75, sy / 2 - 0.75
+y_back, y_front = -sy / 2 - 0.75 + SY0, sy / 2 - 0.75 + SY0
+ZC = ZT + SZ0                     # optical axis
 y_lens = y_front + LENS_L
-add("sensor_module", box(SX0 - sx / 2, SX0 + sx / 2, y_back, y_front, ZT - sz / 2, ZT + sz / 2), "sensor", RIG_HEAD)
-add("lens_barrel", cyl(LENS_R, LENS_L, (SX0, y_front, ZT), (0, 1, 0)), "lens", RIG_HEAD)
-add("lens_glass", cyl(1.3, 0.15, (SX0, y_lens, ZT), (0, 1, 0)), "glass", RIG_HEAD)
+add("sensor_module", box(SX0 - sx / 2, SX0 + sx / 2, y_back, y_front, ZC - sz / 2, ZC + sz / 2), "sensor", RIG_HEAD)
+add("lens_barrel", cyl(LENS_R, LENS_L, (SX0, y_front, ZC), (0, 1, 0)), "lens", RIG_HEAD)
+add("lens_glass", cyl(1.3, 0.15, (SX0, y_lens, ZC), (0, 1, 0)), "glass", RIG_HEAD)
 
 drum = cyl(HEAD_R, HEAD_XR - HEAD_XL, (HEAD_XL, 0, ZT), (1, 0, 0))
 try:
@@ -279,11 +283,11 @@ fin = swept_pin_cyl(FIN_R, 4.6, FIN_RHO + 0.6).common(cyl(FIN_RHO, 10, (-5, 0, Z
 cavity = swept_pin_cyl(CAV_R, CAV_W0, CAV_W1).common(cyl(CAV_RHO, 10, (-5, 0, ZT), (1, 0, 0)))
 slot = sector_x(-SLOT_HW, SLOT_HW, CAV_W1 - 0.5, FIN_RHO + 0.5, 270 - TILT_MAX - 8, 270 - TILT_MIN + 8)
 window = frustum(40, 30, 6.0, 1.45, y_lens - 0.2)
-window.translate(V(SX0, 0, 0))
+window.translate(V(SX0, 0, SZ0))
 
 head = drum.fuse(fin)
-head = head.cut(box(SX0 - sx / 2 - 0.1, SX0 + sx / 2 + 0.1, y_back - 0.1, y_front + 0.1, ZT - sz / 2 - 0.05, ZT + sz / 2 + 0.05))
-head = head.cut(cyl(LENS_R + 0.15, LENS_L + 0.3, (SX0, y_front - 0.1, ZT), (0, 1, 0)))
+head = head.cut(box(SX0 - sx / 2 - 0.1, SX0 + sx / 2 + 0.1, y_back - 0.1, y_front + 0.1, ZC - sz / 2 - 0.05, ZC + sz / 2 + 0.05))
+head = head.cut(cyl(LENS_R + 0.15, LENS_L + 0.3, (SX0, y_front - 0.1, ZC), (0, 1, 0)))
 head = head.cut(window)
 def prism_x(x0, x1, yz):
     """Polygon in the y-z plane (z relative to the tilt axis), extruded along x."""
@@ -291,18 +295,26 @@ def prism_x(x0, x1, yz):
     return Part.Face(Part.makePolygon(q + [q[0]])).extrude(V(x1 - x0, 0, 0))
 
 
+# The flex leaves the BOTTOM edge of the module (a module with the flex on top is mounted upside down, picture turned 180 deg).
+# It turns up behind the module, folds to the left, and folds down again in the lane beside the pinion pocket.
+ZF = -0.4                                                        # both folds, relative to the tilt axis
+Y_UP, Y_JOG, Y_DN = y_back - 0.60, y_back - 0.46, y_back - 0.32  # the three layers behind the module
+R_HP = 0.35                                                      # hairpin under the module
+Z_HP = SZ0 - sz / 2 - 0.15
 # flex lane: a pocket behind the sensor plane (room for the fold), open only on the underside of the head
-lane = prism_x(LANE[0], LANE[1], ((-2.3, 3.3), (-2.3, -3.2), (-1.3, -4.2), (0.6, -4.7), (3.0, -5.0), (3.0, -7.0), (-5.6, -7.0), (-4.05, -3.2),
-                                  (-4.05, 3.3)))
+lane = prism_x(LANE[0], LANE[1], ((-1.95, 3.0), (-1.95, -3.4), (-1.0, -4.4), (0.6, -4.7), (3.0, -5.0), (3.0, -7.0), (-5.6, -7.0), (-4.05, -3.2),
+                                  (-4.05, 3.0)))
 head = head.cut(lane)
-head = head.cut(box(-6.2, -3.4, -3.3, -0.9, ZT - 3.3, ZT + 3.3))        # from the sensor into the lane; wide enough to thread the connector end
+head = head.cut(prism_x(-FPC_W / 2 - 0.2, FPC_W / 2 + 0.2, ((y_back + 0.05, 2.9), (-2.85, 2.9), (-2.85, -3.7), (y_back + 0.05, -3.7))))   # flex behind the module
+head = head.cut(box(-6.2, -FPC_W / 2 - 0.1, Y_JOG - 0.14, -0.8, ZT - 3.7, ZT + 2.9))        # mouth into the lane; wide enough to thread the connector end
+head = head.cut(prism_x(-FPC_W / 2 - 0.2, FPC_W / 2 + 0.2, ((-1.6, -3.6), (-1.6, -4.45), (-2.3, -4.5), (-2.75, -4.15), (-2.85, -3.6))))   # hairpin
 head = head.cut(cavity).cut(slot)
-AXLE_L, AXLE_R = -8.9, 5.2                                       # inner ends of the axles
+AXLE_L, AXLE_R = -8.9, 4.4                                       # inner ends of the axles
 head = head.cut(cyl(0.525, 2.0, (AXLE_L + 0.1, 0, ZT), (-1, 0, 0))).cut(cyl(0.525, 1.0, (AXLE_R - 0.1, 0, ZT), (1, 0, 0)))
-HS_Y = -4.1                                                      # M1.2 x 5 clamping screw behind the sensor
+HS_Y = -4.15                                                     # M1.2 x 5 clamping screw behind the sensor
 head = head.cut(cyl(1.15, 8.0, (-3.0, HS_Y, ZT), (-1, 0, 0))).cut(cyl(0.65, 3.1, (-3.1, HS_Y, ZT), (1, 0, 0)))
 head = head.cut(cyl(0.5, 2.6, (-0.1, HS_Y, ZT), (1, 0, 0)))
-PINS = ((2.0, 4.1), (2.0, -4.1))                                 # dowel pins d1 x 2 (y, z - ZT)
+PINS = ((2.4, 4.0), (2.3, -4.0))                                 # dowel pins d1 x 2 (y, z - ZT)
 for py, pz in PINS:
     head = head.cut(cyl(0.5, 2.2, (-1.1, py, ZT + pz), (1, 0, 0)))
 
@@ -386,15 +398,19 @@ def flat(pts3, n):                # polygon -> thin sheet along n
     return Part.Face(Part.makePolygon(q + [q[0]])).extrude(V(*n) * FT)
 
 
-# head: from the sensor's left edge (its back plane) to the left, flat 45 deg fold, down. The two layers of the fold share a triangle.
-XS0 = SX0 - sx / 2
+# head: hairpin under the module, up behind it, 45 deg fold to the left, 45 deg fold down in the lane
 h_ = FPC_W / 2
-yf = -2.71
+YE = Y_UP + 2 * R_HP                                             # plane in which the flex leaves the module
+up_ = [(YE, SZ0 - sz / 2), (YE, Z_HP)] + arc2d((Y_UP + R_HP, Z_HP), R_HP, 0, -180, 12)[1:] + [(Y_UP, ZF - h_)]
 fpc_head = Part.makeCompound([
-    flat([(XS0, yf, ZT + h_), (FPC_X + h_, yf, ZT + h_), (FPC_X - h_, yf, ZT - h_), (XS0, yf, ZT - h_)], (0, 1, 0)),
-    flat([(FPC_X + h_, yf - 0.14, ZT + h_), (FPC_X - h_, yf - 0.14, ZT - h_), (FPC_X + h_, yf - 0.14, ZT - h_)], (0, 1, 0))])
+    prism_x(SX0 - h_, SX0 + h_, strip2d(up_)),
+    flat([(SX0 + h_, Y_UP - 0.06, ZT + ZF - h_), (SX0 - h_, Y_UP - 0.06, ZT + ZF - h_), (SX0 - h_, Y_UP - 0.06, ZT + ZF + h_)], (0, 1, 0)),
+    flat([(SX0 + h_, Y_JOG - 0.06, ZT + ZF - h_), (SX0 - h_, Y_JOG - 0.06, ZT + ZF + h_), (FPC_X + h_, Y_JOG - 0.06, ZT + ZF + h_),
+          (FPC_X - h_, Y_JOG - 0.06, ZT + ZF - h_)], (0, 1, 0)),
+    flat([(FPC_X + h_, Y_DN - 0.06, ZT + ZF + h_), (FPC_X - h_, Y_DN - 0.06, ZT + ZF - h_), (FPC_X + h_, Y_DN - 0.06, ZT + ZF - h_)], (0, 1, 0))])
+assert abs(FP["tilt"]["0"][0][0] - Y_DN) < 1e-3 and abs(FP["tilt"]["0"][0][1] - (ZF - h_)) < 1e-3, "fpc_path.py T_START does not match the head"
 add("fpc_head", fpc_head, "fpc", RIG_HEAD)
-FPC_RUN += [("sensor edge -> fold in the head", XS0 - FPC_X), ("fold -> loop", h_)]
+FPC_RUN += [("module edge -> hairpin -> first fold", len2d(up_) + h_), ("first fold -> second fold (to the left)", SX0 - FPC_X), ("second fold -> tilt loop", h_)]
 
 
 # pinion on the inner shaft (standard 0.3M 14T brass spur, face width 1.5)
@@ -414,7 +430,7 @@ yoke = yoke.fuse(sector_x(COWL[0], COWL[1], HEAD_R + 0.3, HEAD_R + 1.0, 180.0, 2
 yoke = yoke.fuse(prism_x(COWL[0], COWL[1], ((-4.4, -3.95), (-4.92, -4.4), (-5.35, -5.0), (-5.35, DISC_Z1 - ZT), (-3.4, DISC_Z1 - ZT), (-3.4, Z_BAR1 - ZT), (-4.55, Z_BAR1 - ZT), (-4.55, -4.9))))
 yoke = yoke.fuse(cyl(3.5, Z_BAR0 + 9.0 + 0.2, (0, 0, -9.0)))        # FPC hub, one piece with the yoke
 yoke = yoke.cut(box(-5.0, -2.95, -4.0, 4.0, -9.5, DISC_Z0))          # flat on the hub: the flex goes down here, just after its fold under the disc
-yoke = yoke.cut(cyl(0.5, 3.0, (-12.5, 0, ZT), (1, 0, 0))).cut(cyl(0.5, 3.0, (6.0, 0, ZT), (1, 0, 0)))   # through, press fit
+yoke = yoke.cut(cyl(0.5, 3.0, (-12.5, 0, ZT), (1, 0, 0))).cut(cyl(0.5, 3.0, (ARM_R[0] - 0.3, 0, ZT), (1, 0, 0)))   # through, press fit
 yoke = yoke.cut(cyl(0.8, 3.0, (0, 0, Z_BAR0 - 0.5)))
 yoke = yoke.cut(cyl(1.5, Z_BAR0 + 0.64 + 9.1, (0, 0, -9.1)))
 yoke = yoke.cut(box(LANE[0], LANE[1], -0.6, 6.0, Z_BAR0, Z_BAR1 + 0.1))                       # the tilt loop swings through here
@@ -966,13 +982,13 @@ report.append("face gear outside head body: before trim %.4f, after trim %.4f mm
 
 report += ["", "== field of view: lens glass r1.3, frustum H37/V28 (16:9 and 4:3 of a 78 deg diag lens + margin) =="]
 fov = frustum(37, 28, 12.0, 1.3, y_lens + 0.15)
-fov.translate(V(SX0, 0, 0))
+fov.translate(V(SX0, 0, SZ0))
 for nm in ("head_left", "head_right"):
     shp = [p[1] for p in parts if p[0] == nm][0]
     v = vol_common(fov, shp)
     report.append("FOV x %-18s %.4f -> %s" % (nm, v, "clear" if v < 0.002 else "BLOCKED"))
 fov_long = frustum(37, 28, 40.0, 1.3, y_lens + 0.15)
-fov_long.translate(V(SX0, 0, 0))
+fov_long.translate(V(SX0, 0, SZ0))
 yk = [p[1] for p in parts if p[0] == "yoke"][0]
 for ang in (-30, -25, -20, -15, -10, 0, 45, 90):
     f2 = fov_long.copy()
@@ -1072,7 +1088,7 @@ report.append("parts without a step: " + (", ".join(left_) if left_ else "none")
 
 report += ["", "== electronics variants =="]
 fov_l = frustum(37, 28, 60.0, 1.3, y_lens + 0.15)
-fov_l.translate(V(SX0, 0, 0))
+fov_l.translate(V(SX0, 0, SZ0))
 for vr in ("V",):
     bb = ENCL[vr].BoundBox
     report.append("%s enclosure  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  (%.1f x %.1f, base height %.1f mm, head top %.1f mm)" %
@@ -1099,6 +1115,14 @@ for what, ln in FPC_RUN:
     report.append("%-40s %5.1f mm" % (what, ln))
 tot = sum(x[1] for x in FPC_RUN)
 report.append("%-40s %5.1f mm   -> %.1f mm spare" % ("total", tot, FPC_L - tot))
+at_, folds = 0.0, []
+for what, ln in FPC_RUN:
+    at_ += ln
+    if what.startswith(("module edge", "first fold", "bend + fold", "to the hub", "pan loop ->")):
+        folds.append("%.1f" % at_)
+report.append("45 deg folds at (from the module edge): " + ", ".join(folds) + " mm")
+report.append("the pan loop still works between %.1f and %.1f mm, so the flex may be %.1f mm shorter or %.1f mm longer than %.0f mm" %
+              (FP["pan_range"][0], FP["pan_range"][1], FPC_L - tot + FP["pan_len"] - FP["pan_range"][0], FP["pan_range"][1] - FP["pan_len"] - (FPC_L - tot), FPC_L))
 report.append("smallest bend radius of the moving loops: tilt %.1f mm, pan %.1f mm" % (FP["tilt_rmin"], FP["pan_rmin"]))
 SOLID = [p for p in parts if p[2] not in ("fpc", "wire", "cable", "glass")]
 CLR = 0.3                          # the strips are checked 0.3 mm thick

@@ -3,7 +3,7 @@
 Camera flex (FPC, 6 mm wide, 90 mm long) - shape of its two moving loops, for micro_ptz_v6.py.
 
 The flex can only bend about the direction of its own width, so it turns corners by flat 45 deg folds:
-  sensor -> fold in the head -> TILT LOOP (width along the tilt axis) -> through the yoke disc -> fold under the disc
+  bottom edge of the sensor module -> hairpin, up behind the module -> fold to the left -> fold down -> TILT LOOP (width along the tilt axis) -> through the yoke disc -> fold under the disc
   -> down beside the hub -> fold -> PAN LOOP (width along the pan axis, U-shaped, round the hub) -> fold at the rear wall
   -> down -> out of the rear of the column -> connector on the ISP board, which stands right behind the column.
 Both loops are solved as elastic strips (minimum bending energy, clamped ends, fixed length); the pan loop also stays
@@ -19,14 +19,15 @@ from scipy.optimize import minimize
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # tilt loop, y-z plane, origin on the tilt axis
-T_START = (-2.65, -3.0)          # below the fold behind the sensor (head frame, tilt 0), heading down
+T_START = (-2.32, -3.4)          # below the second fold behind the sensor (head frame, tilt 0), heading down
 T_END = (3.0, -11.55)            # entry of the yoke disc, heading down
-T_LEN = 13.2
+T_LEN = 13.0
 TILTS = list(range(-30, 91, 10))
 # pan loop, x-y plane, origin on the pan axis
 P_START = (-3.20, -3.5)          # after the fold beside the hub (yoke frame, pan 0), heading -y
 P_END = (3.0, -10.75)            # before the fold at the rear wall, heading -x
-P_LEN = 36.0
+P_LEN = 28.5
+P_RANGE = (26.0, 36.0)           # lengths of the pan loop that were checked to work: takes up the tolerance of the flex
 P_RI, P_RO = 3.75, 11.22
 PANS = list(range(-170, 171, 10))
 
@@ -121,8 +122,11 @@ def pan_loop(length=P_LEN, n=64):
 if __name__ == "__main__":
     tl, tr = tilt_loop()
     pl, pr = pan_loop()
+    for lim in P_RANGE:
+        q, qr = pan_loop(lim)
+        print("pan loop  %.1f mm: smallest bend radius %.2f mm" % (lim, min(qr.values())))
     print("tilt loop %.1f mm: smallest bend radius %.2f mm" % (T_LEN, min(tr.values())), {t: round(r, 2) for t, r in sorted(tr.items())})
     print("pan loop  %.1f mm: smallest bend radius %.2f mm" % (P_LEN, min(pr.values())), {t: round(r, 2) for t, r in sorted(pr.items())})
     with open(os.path.join(HERE, "fpc_path.json"), "w", newline="\n") as f:
-        json.dump({"tilt_len": T_LEN, "pan_len": P_LEN, "tilt_rmin": round(min(tr.values()), 2), "pan_rmin": round(min(pr.values()), 2),
+        json.dump({"tilt_len": T_LEN, "pan_len": P_LEN, "pan_range": P_RANGE, "tilt_rmin": round(min(tr.values()), 2), "pan_rmin": round(min(pr.values()), 2),
                    "tilt": {str(t): tl[t] for t in TILTS}, "pan": {str(p): pl[p] for p in PANS}}, f, separators=(",", ":"))
