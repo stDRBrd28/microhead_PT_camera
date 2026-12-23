@@ -146,6 +146,51 @@ int main(void) {
           ptz_pan(&s.t), ptz_tilt(&s.t));
     CHECK(s.t.mode == MODE_IDLE, "mode %c", s.t.mode);
 
+    printf("[boot] power-up anywhere in the range reads the right tilt (K x tilt goes past 180 deg)\n");
+    float worst_boot = 0.0f;
+    for (int pan = -170; pan <= 170; pan += 10) {
+        for (int k = 0; k <= 38; k++) {
+            sim_t b;
+            float tilt = PTZ_TILT_MIN + 2.5f * (float)k;             // -20 .. 75
+            sim_init(&b, (float)pan, tilt);
+            worst_boot = fmaxf(worst_boot, fmaxf(fabsf(ptz_tilt(&b.t) - tilt), fabsf(ptz_pan(&b.t) - (float)pan)));
+        }
+    }
+    printf("       worst error %.3f deg\n", worst_boot);
+    CHECK(worst_boot < 0.1f, "boot angle off by %.2f deg", worst_boot);
+
+    printf("[tilt range] -20 and 75 are reached, beyond is refused\n");
+    {
+        sim_t r;
+        sim_init(&r, 0.0f, 0.0f);
+        const float ends[2] = {PTZ_TILT_MAX, PTZ_TILT_MIN};
+        for (int k = 0; k < 2; k++) {
+            char line[32];
+            snprintf(line, sizeof(line), "GOTO 0 %g", (double)ends[k]);
+            cmd(&r, line, out);
+            CHECK(!strncmp(out, "OK", 2), "%s -> %s", line, out);
+            move_t q = run_move(&r, 0.0f, ends[k], 10.0f, NULL);
+            printf("       %s: arrived %.2f s, final error %.3f\n", line, q.t_arrive, q.end_err_tilt);
+            CHECK(q.t_arrive > 0 && q.end_err_tilt < 0.35f && r.t.mode != MODE_FAULT, "%s: error %.3f mode %c", line,
+                  q.end_err_tilt, r.t.mode);
+        }
+        cmd(&r, "GOTO 0 76", out);
+        CHECK(!strncmp(out, "ERR LIMIT", 9), "76 -> %s", out);
+        cmd(&r, "GOTO 0 -21", out);
+        CHECK(!strncmp(out, "ERR LIMIT", 9), "-21 -> %s", out);
+        for (int k = 0; k < 60; k++) {
+            cmd(&r, "VEL 0 30", out);
+            run_for(&r, 0.1f);
+        }
+        run_for(&r, 1.0f);
+        CHECK(true_tilt(&r) < 75.5f && true_tilt(&r) > 74.0f && r.t.mode != MODE_FAULT, "VEL up: tilt %.2f mode %c",
+              true_tilt(&r), r.t.mode);
+        cmd(&r, "CFG tmax 90", out);
+        CHECK(!strncmp(out, "ERR LIMIT", 9) && r.t.cfg.tmax == PTZ_TILT_MAX, "tmax 90 -> %s", out);
+        cmd(&r, "CFG tmax 40", out);
+        CHECK(!strncmp(out, "OK", 2) && r.t.cfg.tmax == 40.0f, "tmax 40 -> %s", out);
+    }
+
     printf("[goto] 90 / 20 at 30 deg/s (diagonal move)\n");
     FILE *csv = fopen("goto_trace.csv", "w");
     if (csv) fprintf(csv, "t,pan_ref,pan,tilt_ref,tilt,duty_p,duty_s,mode\n");

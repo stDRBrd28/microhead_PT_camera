@@ -27,7 +27,7 @@ DEFAULT_SETTINGS = {
     "speed": 30.0,            # deg/s for joystick and moves
     "invert": False,          # ceiling mount: image rotated 180 deg, directions flipped
     "patrol_dwell": 10.0,     # s at each preset
-    "privacy_tilt": -30.0,    # tilt used in privacy mode
+    "privacy_tilt": -20.0,    # tilt used in privacy mode (clamped to the range)
     "track_speed": 20.0,      # deg/s while following a subject (slower = quieter)
     "track_lost_wait": 8.0,   # s after losing the subject before returning home (0 = stay)
     "rec_enabled": False,     # record clips when something happens
@@ -135,6 +135,14 @@ def click_to_angles(nx: float, ny: float, pan: float, tilt: float, hfov: float, 
     y = math.cos(t) - dz * math.sin(t)                        # rotate the ray by the current tilt
     z = math.sin(t) + dz * math.cos(t)
     return pan + math.degrees(math.atan2(dx, y)), math.degrees(math.atan2(z, math.hypot(dx, y)))
+
+
+def wrap_pan(pan: float, lo: float, hi: float) -> float:
+    """The same direction one turn away, if only that is inside the pan range (195 -> -165)."""
+    for p in (pan, pan - 360.0, pan + 360.0):
+        if lo <= p <= hi:
+            return p
+    return pan
 
 
 # ---------------------------------------------------------------------------------------------- status

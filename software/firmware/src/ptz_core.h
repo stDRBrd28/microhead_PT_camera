@@ -4,8 +4,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PTZ_FW_VERSION "0.1.0"
-#define PTZ_K (40.0f / 14.0f)           // tilt = (S - P) / K  (face gear 40T, pinion 14T)
+#define PTZ_FW_VERSION "0.2.0"
+#define PTZ_K (48.0f / 16.0f)           // tilt = (S - P) / K  (face gear 48T, pinion 16T)
+// Range the mechanics (and the camera flex) allow. tmin / tmax can only be set inside it.
+#define PTZ_TILT_MIN (-20.0f)
+#define PTZ_TILT_MAX 75.0f
+// S - P is only known modulo 360 deg at power-up, so it is decoded around the middle of the range:
+// K * (75 + 20) / 2 = 142.5 deg to either side, which has to stay below 180.
+#define PTZ_TILT_MID ((PTZ_TILT_MIN + PTZ_TILT_MAX) / 2.0f)
 
 enum { SH_P = 0, SH_S = 1 };              // controlled shafts: pan axis P, inner shaft S
 enum { AX_PAN = 0, AX_TILT = 1 };         // output axes
@@ -21,7 +27,7 @@ typedef enum { MODE_IDLE = 'I', MODE_MOVE = 'M', MODE_VEL = 'V', MODE_SLEEP = 'Z
 #define FL_NOCAL 0x40
 #define FL_FAULTS (FL_DRVFAULT | FL_STALL_P | FL_STALL_S | FL_SENS_P | FL_SENS_S)
 
-#define PTZ_CFG_MAGIC 0x5A545031u          // "PTZ1"
+#define PTZ_CFG_MAGIC 0x5A545032u          // "PTZ2"; settings saved for the 40/14 gear (PTZ1) are not used
 
 typedef struct {
     uint32_t magic, size;

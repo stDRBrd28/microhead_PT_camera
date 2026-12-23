@@ -24,7 +24,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .support import click_to_angles
+from .support import click_to_angles, wrap_pan
 
 log = logging.getLogger("microptz.track")
 
@@ -371,7 +371,9 @@ class Tracker:
             # predicted image shift from the camera's own motion since the previous frame
             shift = (0.0, 0.0)
             if prev_pose is not None:
-                shift = (-(pose[0] - prev_pose[0]) / self.hfov * W, (pose[1] - prev_pose[1]) / self.vfov * H)
+                # panning moves the picture less the further the camera is tilted (cos 75 deg = 0.26)
+                shift = (-(pose[0] - prev_pose[0]) * math.cos(math.radians(pose[1])) / self.hfov * W,
+                         (pose[1] - prev_pose[1]) / self.vfov * H)
             prev_pose = pose
 
             if pending_select is not None:                 # user-drawn box, normalised [x0, y0, x1, y1]
@@ -442,6 +444,8 @@ class Tracker:
                 now = time.monotonic()
                 if centering and now - last_cmd > CMD_PERIOD:
                     tp, tt = wp + vp * LEAD_S, wt + vt * LEAD_S
+                    if abs(wp - pose[0]) > 90.0:           # past straight up / down: it is on the other side
+                        tp = wrap_pan(tp, *self.limits["pan"])
                     tp = min(self.limits["pan"][1], max(self.limits["pan"][0], tp))
                     tt = min(self.limits["tilt"][1], max(self.limits["tilt"][0], tt))
                     if last_tgt is None or abs(tp - last_tgt[0]) > 0.8 or abs(tt - last_tgt[1]) > 0.8 or \

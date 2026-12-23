@@ -6,7 +6,7 @@ const MODE_JA = { idle: "停止", move: "移動中", vel: "操作中", sleep: "�
 const FLAG_JA = { driver_fault: "ドライバ異常", stall_pan: "パン拘束", stall_tilt: "チルト拘束", sensor_pan: "パンセンサ",
   sensor_tilt: "チルトセンサ", limit: "可動端", not_calibrated: "未校正" };
 
-let info = { hfov: 66, vfov: 40, limits: { pan: [-170, 170], tilt: [-30, 30] }, settings: { speed: 30, invert: false } };
+let info = { hfov: 66, vfov: 40, limits: { pan: [-170, 170], tilt: [-20, 75] }, settings: { speed: 30, invert: false } };
 let state = null;
 let presets = [];
 let ws = null;
@@ -472,7 +472,8 @@ $("btnSettings").onclick = () => {
 $("setInvert").addEventListener("change", guard(async (e) => {
   info.settings = await api("/api/settings", "PUT", { invert: e.target.checked });
   $("stage").classList.toggle("inverted", info.settings.invert);
-  presets = await api("/api/presets"); renderPresets();
+  info = await api("/api/info");                                // the tilt range is mirrored too
+  presets = await api("/api/presets"); renderPresets(); drawMap();
   renderRec();
 }));
 $("setKbps").addEventListener("change", guard(async (e) => {

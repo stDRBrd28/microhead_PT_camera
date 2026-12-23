@@ -111,7 +111,7 @@ class ProxyCamera:
 # ---------------------------------------------------------------------------------------------- simulator
 PX = 12                     # panorama pixels per degree
 PAN_EXT = 220               # panorama covers pan -220..220 (wraps past +-180 for the edge of the view)
-TILT_EXT = 60
+TILT_EXT = 100              # ...and tilt -100..100 (75 deg plus half the picture)
 
 
 class SimCamera:
