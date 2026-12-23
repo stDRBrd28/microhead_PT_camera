@@ -19,12 +19,12 @@ lens window tool x cavity (cavity opened?)    : 0.0000 mm^3
 face gear outside head body: before trim 0.0575, after trim 0.0000 mm^3
 
 == field of view: lens glass r1.3, frustum H37/V28 (16:9 and 4:3 of a 78 deg diag lens + margin) ==
-FOV x head_shell         0.0000 -> clear
-FOV x head_facegear_40T  0.0000 -> clear
-tilt  -30 : FOV x yoke 0.000   FOV x base housing 169.918 mm^3
-tilt  -25 : FOV x yoke 0.000   FOV x base housing 89.312 mm^3
-tilt  -20 : FOV x yoke 0.000   FOV x base housing 28.889 mm^3
-tilt  -15 : FOV x yoke 0.000   FOV x base housing 0.929 mm^3
+FOV x head_left          0.0000 -> clear
+FOV x head_right         0.0000 -> clear
+tilt  -30 : FOV x yoke 0.000   FOV x base housing 167.179 mm^3
+tilt  -25 : FOV x yoke 0.000   FOV x base housing 86.662 mm^3
+tilt  -20 : FOV x yoke 0.000   FOV x base housing 26.841 mm^3
+tilt  -15 : FOV x yoke 0.000   FOV x base housing 0.200 mm^3
 tilt  -10 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
 tilt   +0 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
 tilt  +45 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
@@ -44,16 +44,48 @@ pan 270 : clear
 pan 300 : clear
 pan 330 : clear
 
-head_shell         x -4.90..4.90  y -8.35..6.79  z 2.45..16.40
-head_facegear_40T  x 1.80..2.75  y -6.80..4.97  z 4.00..12.89
+head_left          x -4.90..0.00  y -8.35..6.79  z 2.45..16.40
+head_right         x -0.00..4.90  y -8.35..6.79  z 2.45..16.40
 pinion_14T         x -2.40..2.40  y -2.37..2.37  z 3.75..5.25
-yoke               x -7.20..6.70  y -9.35..4.39  z 0.65..14.30
-base_housing       x -12.40..12.40  y -12.40..12.40  z -43.50..0.00
+yoke               x -6.45..6.70  y -9.35..4.39  z -9.00..14.70
+arm_cover          x -7.20..-6.45  y -3.90..3.90  z 0.65..14.70
+column_left        x -12.40..0.00  y -12.40..12.40  z -48.00..0.00
+column_right       x -0.00..12.40  y -12.40..12.40  z -48.00..0.00
 pcb_base           x -11.20..11.20  y -11.20..11.20  z -41.55..-40.75
-face gear volume 12.815 mm^3, solids 4
+face gear volume 12.783 mm^3, solids 1
+
+== assembly paths (straight line, rigid parts; cables and FPC excluded) ==
+sensor into right head half                clear
+pinion + inner shaft into right head half  clear
+left head half                             clear
+head screw                                 clear
+pan tube into yoke                         clear
+head + shaft down into yoke                clear
+wave washer                                clear
+left axle                                  clear
+right axle                                 clear
+arm cover                                  clear
+bearings + gears onto pan tube             clear
+bearing, gear, magnet onto inner shaft     clear
+pan motor from below                       clear
+tilt motor from below                      clear
+idler meshed with the main axis            clear
+both axes into left half                   clear
+sensor PCB into left half                  clear
+right half                                 clear
+column screws                              clear
+tripod insert                              clear
+column down into the case                  clear
+M2 screws from behind                      clear
+camera board                               clear
+Pi + HAT                                   clear
+back cover                                 clear
+M2.5 screws                                clear
+debug port cap                             clear
+parts without a step: V_case_body
 
 == electronics variants ==
-V enclosure  x -17.6..17.6  y -27.0..13.7  z -80.6..-11.2  (35.2 x 40.6, base height 80.6 mm, head top 97.0 mm)
+V enclosure  x -17.6..17.6  y -27.0..13.6  z -80.6..-11.2  (35.2 x 40.6, base height 80.6 mm, head top 97.0 mm)
    lowest tilt with a clear frame (60 mm frustum, column + enclosure) per pan angle: 0:-10 30:-10 60:-10 90:-10 120:-10 150:-5 180:-10 210:-5 240:-10 270:-10 300:-10 330:-10
    cable runs (polyline): camera MIPI FPC column 40 + 9 below = 50 mm after the clock spring; sensor flex tail 15 mm; camera USB cable 47 mm
 camera FPC head -> clock spring exit (arm, bar, drop, 4-turn spring, head side) approx 176 mm
