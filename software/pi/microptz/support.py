@@ -25,7 +25,8 @@ DEFAULT_CONFIG = {
 
 DEFAULT_SETTINGS = {
     "speed": 30.0,            # deg/s for joystick and moves
-    "invert": False,          # ceiling mount: image rotated 180 deg, directions flipped
+    "invert": False,          # ceiling mount: directions flipped, image rotated 180 deg
+    "cam_flip": False,        # camera module fitted upside down in the head: image rotated 180 deg
     "patrol_dwell": 10.0,     # s at each preset
     "privacy_tilt": -20.0,    # tilt used in privacy mode (clamped to the range)
     "track_speed": 20.0,      # deg/s while following a subject (slower = quieter)
@@ -135,6 +136,27 @@ def click_to_angles(nx: float, ny: float, pan: float, tilt: float, hfov: float, 
     y = math.cos(t) - dz * math.sin(t)                        # rotate the ray by the current tilt
     z = math.sin(t) + dz * math.cos(t)
     return pan + math.degrees(math.atan2(dx, y)), math.degrees(math.atan2(z, math.hypot(dx, y)))
+
+
+def picture_rotated(settings: dict) -> bool:
+    """Is the raw camera picture upside down? Hanging from the ceiling and a module fitted upside down cancel out."""
+    return bool(settings.get("invert")) != bool(settings.get("cam_flip"))
+
+
+def upright_jpeg(jpg: bytes, settings: dict) -> bytes:
+    """The picture the right way up, for photos that leave the app (the page itself rotates with CSS)."""
+    if not jpg or not picture_rotated(settings):
+        return jpg
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:
+        return jpg
+    img = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return jpg
+    ok, buf = cv2.imencode(".jpg", cv2.rotate(img, cv2.ROTATE_180), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    return buf.tobytes() if ok else jpg
 
 
 def wrap_pan(pan: float, lo: float, hi: float) -> float:

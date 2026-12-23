@@ -120,6 +120,7 @@ class SimCamera:
         self.frame = b""
         self.seq = 0
         self.t_frame = 0.0
+        self.ceiling = self.flipped = False     # how the simulated camera is really mounted (tests change these)
         self._stop = False
         self._pano = self._make_panorama()
         threading.Thread(target=self._run, name="sim-camera", daemon=True).start()
@@ -147,7 +148,7 @@ class SimCamera:
 
         floor = -12
         for y in range(h):                                  # wall gradient, wooden floor
-            t = y / h
+            t = min(1.0, max(0.0, (60 - (TILT_EXT - y / PX)) / 120))      # shaded between 60 and -60 deg
             if y < Y(floor):
                 c = (int(226 - 30 * t), int(219 - 34 * t), int(200 - 40 * t))
             else:
@@ -201,7 +202,7 @@ class SimCamera:
         ext.paste(img.crop((0, 0, pad, h)), (pad + w360, 0))
         return ext
 
-    def _render(self, pan, tilt, now):
+    def _render(self, pan, tilt, now, upside_down=False):
         from PIL import ImageDraw
         cw, ch = self.hfov * PX, self.vfov * PX
         cx, cy = (pan + PAN_EXT) * PX, (TILT_EXT - tilt) * PX
@@ -224,6 +225,8 @@ class SimCamera:
         d.rectangle([x0 + r * 0.45, y_feet - r * 1.7, x0 + r * 0.95, y_feet], fill=(50, 60, 90))
         d.rectangle([x0 + r * 1.05, y_feet - r * 1.7, x0 + r * 1.55, y_feet], fill=(50, 60, 90))
         d.text((self.size[0] - 12, 12), "SIMULATED CAMERA", fill=(255, 255, 255), font=self._font(18), anchor="ra")
+        if upside_down:
+            img = img.rotate(180)
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=75)
         return buf.getvalue()
@@ -234,7 +237,9 @@ class SimCamera:
             nxt += 1.0 / self.fps
             try:
                 t = time.monotonic()
-                self.frame = self._render(self.dev.pan, self.dev.tilt, time.time())
+                s = -1.0 if self.ceiling else 1.0
+                self.frame = self._render(s * self.dev.pan, s * self.dev.tilt, time.time(),
+                                          upside_down=self.ceiling != self.flipped)
                 self.t_frame = t
                 self.seq += 1
             except Exception as e:                           # keep the demo alive

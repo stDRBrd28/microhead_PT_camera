@@ -21,7 +21,7 @@ from .link import DeviceError, Link, serial_opener
 from .notify import DEFAULT_NOTIFY, Notifier, masked, merge, random_topic
 from .recorder import AviReader, Recorder, Watcher
 from .support import (DEFAULT_SETTINGS, JsonStore, Sessions, check_password, click_to_angles,
-                      system_status, wrap_pan)
+                      system_status, upright_jpeg, wrap_pan)
 from .webrtc import SID_RE, WebRTC
 
 log = logging.getLogger("microptz")
@@ -69,6 +69,7 @@ class LoginReq(BaseModel):
 class SettingsReq(BaseModel):
     speed: float | None = Field(default=None, ge=2, le=90)
     invert: bool | None = None
+    cam_flip: bool | None = None
     patrol_dwell: float | None = Field(default=None, ge=2, le=600)
     track_speed: float | None = Field(default=None, ge=2, le=60)
     track_lost_wait: float | None = Field(default=None, ge=0, le=300)
@@ -299,7 +300,8 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
     except ImportError as e:
         log.warning("tracking disabled: %s (install OpenCV 4.x, see README)", e)
         MODES = ("off",)
-    ctl.notifier = Notifier(JsonStore(data_dir / "notify.json", DEFAULT_NOTIFY, private=True))
+    ctl.notifier = Notifier(JsonStore(data_dir / "notify.json", DEFAULT_NOTIFY, private=True),
+                            prepare=lambda jpg: upright_jpeg(jpg, ctl.settings.data))
     watcher = Watcher(camera, link, ctl.settings.data, ctl.tracker)
     rec_dir = Path(cfg.get("recording", {}).get("dir") or data_dir / "rec")
     ctl.recorder = rec = Recorder(camera, link, ctl.settings.data, rec_dir, watcher, ctl.notifier,
@@ -470,6 +472,7 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
             jpg = await camera.snapshot()
         except Exception as e:
             raise HTTPException(502, f"camera: {e}")
+        jpg = await asyncio.to_thread(upright_jpeg, jpg, ctl.settings.data)
         name = time.strftime("microptz_%Y%m%d_%H%M%S.jpg")
         return Response(jpg, media_type="image/jpeg", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
@@ -512,6 +515,8 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
     async def put_settings(req: SettingsReq):
         new = req.model_dump(exclude_none=True)
         restart = "stream_kbps" in new and new["stream_kbps"] != ctl.settings.data.get("stream_kbps")
+        if any(k in new and new[k] != ctl.settings.data.get(k) for k in ("invert", "cam_flip")):
+            ctl.stop_tracking()                            # it holds a template of the old orientation
         for k, v in new.items():
             ctl.settings.data[k] = v
         ctl.settings.save()

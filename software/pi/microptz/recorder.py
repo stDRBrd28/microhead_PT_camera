@@ -20,6 +20,8 @@ import time
 from collections import deque
 from pathlib import Path
 
+from .support import picture_rotated
+
 log = logging.getLogger("microptz.rec")
 
 try:                                       # motion detection needs OpenCV; manual recording does not
@@ -344,6 +346,8 @@ class Watcher:
         img = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_REDUCED_GRAYSCALE_2)
         if img is None:
             return False
+        if picture_rotated(self.settings):               # the detector only knows people standing upright
+            img = cv2.rotate(img, cv2.ROTATE_180)
         rects, weights = self._hog.detectMultiScale(img, winStride=(8, 8), padding=(8, 8), scale=1.08)
         return any(float(w) > 0.4 for w in (weights.ravel() if len(rects) else []))
 

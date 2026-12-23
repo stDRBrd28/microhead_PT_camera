@@ -114,9 +114,10 @@ def _in_window(sched: dict, t: float) -> bool:
 class Notifier:
     telegram_api = "https://api.telegram.org"
 
-    def __init__(self, store):
+    def __init__(self, store, prepare=lambda jpg: jpg):
         """`store` is a JsonStore holding DEFAULT_NOTIFY's keys."""
         self.store = store
+        self.prepare = prepare                 # picture -> the picture to send (turned the right way up)
         if not store.data["ntfy"].get("topic"):
             store.data["ntfy"]["topic"] = random_topic()
             store.save()
@@ -169,6 +170,10 @@ class Notifier:
         import httpx
         while True:
             eid, kind, start, jpg, reply = self._q.get()
+            try:
+                jpg = self.prepare(jpg)
+            except Exception as e:
+                log.warning("notification picture: %s", e)
             res = {}
             with httpx.Client(timeout=15.0, follow_redirects=True) as c:
                 for ch in self.channels:
