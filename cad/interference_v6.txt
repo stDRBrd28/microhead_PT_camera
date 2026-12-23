@@ -21,9 +21,9 @@ face gear outside head body: before trim 0.0575, after trim 0.0000 mm^3
 == field of view: lens glass r1.3, frustum H37/V28 (16:9 and 4:3 of a 78 deg diag lens + margin) ==
 FOV x head_left          0.0000 -> clear
 FOV x head_right         0.0000 -> clear
-tilt  -30 : FOV x yoke 0.000   FOV x base housing 167.179 mm^3
-tilt  -25 : FOV x yoke 0.000   FOV x base housing 86.662 mm^3
-tilt  -20 : FOV x yoke 0.000   FOV x base housing 26.841 mm^3
+tilt  -30 : FOV x yoke 48.856   FOV x base housing 126.103 mm^3
+tilt  -25 : FOV x yoke 24.511   FOV x base housing 64.617 mm^3
+tilt  -20 : FOV x yoke 4.253   FOV x base housing 19.500 mm^3
 tilt  -15 : FOV x yoke 0.000   FOV x base housing 0.200 mm^3
 tilt  -10 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
 tilt   +0 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
@@ -44,13 +44,12 @@ pan 270 : clear
 pan 300 : clear
 pan 330 : clear
 
-head_left          x -4.90..0.00  y -8.35..6.79  z 2.45..16.40
-head_right         x -0.00..4.90  y -8.35..6.79  z 2.45..16.40
+head_left          x -10.40..0.00  y -8.35..6.79  z 2.45..16.40
+head_right         x -0.00..5.70  y -8.35..6.79  z 2.45..16.40
 pinion_14T         x -2.40..2.40  y -2.37..2.37  z 3.75..5.25
-yoke               x -6.45..6.70  y -9.35..4.39  z -9.00..14.70
-arm_cover          x -7.20..-6.45  y -3.90..3.90  z 0.65..14.70
-column_left        x -12.40..0.00  y -12.40..12.40  z -48.00..0.00
-column_right       x -0.00..12.40  y -12.40..12.40  z -48.00..0.00
+yoke               x -12.00..11.05  y -11.05..11.05  z -9.00..14.70
+column_left        x -12.40..0.00  y -14.50..12.40  z -48.00..0.00
+column_right       x -0.00..12.40  y -14.50..12.40  z -48.00..0.00
 pcb_base           x -11.20..11.20  y -11.20..11.20  z -41.55..-40.75
 face gear volume 12.783 mm^3, solids 1
 
@@ -64,7 +63,6 @@ head + shaft down into yoke                clear
 wave washer                                clear
 left axle                                  clear
 right axle                                 clear
-arm cover                                  clear
 bearings + gears onto pan tube             clear
 bearing, gear, magnet onto inner shaft     clear
 pan motor from below                       clear
@@ -87,5 +85,51 @@ parts without a step: V_case_body
 == electronics variants ==
 V enclosure  x -17.6..17.6  y -27.0..13.6  z -80.6..-11.2  (35.2 x 40.6, base height 80.6 mm, head top 97.0 mm)
    lowest tilt with a clear frame (60 mm frustum, column + enclosure) per pan angle: 0:-10 30:-10 60:-10 90:-10 120:-10 150:-5 180:-10 210:-5 240:-10 270:-10 300:-10 330:-10
-   cable runs (polyline): camera MIPI FPC column 40 + 9 below = 50 mm after the clock spring; sensor flex tail 15 mm; camera USB cable 47 mm
-camera FPC head -> clock spring exit (arm, bar, drop, 4-turn spring, head side) approx 176 mm
+   cable runs (polyline): sensor flex tail 19 mm; camera USB cable 30 mm
+
+== camera flex, 6 x 90 mm ==
+sensor edge -> fold in the head            3.2 mm
+fold -> loop                               3.0 mm
+tilt loop                                 13.2 mm
+bend + fold under the disc                 3.8 mm
+to the hub and down to the fold            8.0 mm
+fold beside the hub -> pan loop            3.0 mm
+pan loop                                  36.0 mm
+pan loop -> fold at the rear wall          3.0 mm
+fold -> connector on the ISP board        15.8 mm
+total                                     89.1 mm   -> 0.9 mm spare
+smallest bend radius of the moving loops: tilt 1.8 mm, pan 1.9 mm
+tilt loop  -30 : clear
+tilt loop  -20 : clear
+tilt loop  -10 : clear
+tilt loop   +0 : clear
+tilt loop  +10 : clear
+tilt loop  +20 : clear
+tilt loop  +30 : clear
+tilt loop  +40 : clear
+tilt loop  +50 : clear
+tilt loop  +60 : clear
+tilt loop  +70 : clear
+tilt loop  +80 : clear
+tilt loop  +90 : clear
+pan loop -170 : clear
+pan loop -150 : clear
+pan loop -130 : clear
+pan loop -110 : clear
+pan loop  -90 : clear
+pan loop  -70 : clear
+pan loop  -50 : clear
+pan loop  -30 : clear
+pan loop  -10 : clear
+pan loop  +10 : clear
+pan loop  +30 : clear
+pan loop  +50 : clear
+pan loop  +70 : clear
+pan loop  +90 : clear
+pan loop +110 : clear
+pan loop +130 : clear
+pan loop +150 : clear
+pan loop +170 : clear
+fpc_head       : clear
+fpc_under_disc : clear
+fpc_out        : clear
