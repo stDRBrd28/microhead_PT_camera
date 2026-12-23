@@ -1,29 +1,36 @@
 == static interference (volume > 0.002 mm^3, FPC excluded) ==
 
-== tilt sweep (pinion turns K = 2.857 x tilt) ==
-tilt  -30 (pinion  -85.7) : clear   [gear overlap 0.0001]
-tilt  -15 (pinion  -42.9) : clear   [gear overlap 0.0001]
-tilt   +0 (pinion   +0.0) : clear   [gear overlap 0.0002]
-tilt  +15 (pinion  +42.9) : clear   [gear overlap 0.0001]
-tilt  +30 (pinion  +85.7) : clear   [gear overlap 0.0001]
-tilt  +45 (pinion +128.6) : clear   [gear overlap 0.0002]
-tilt  +60 (pinion +171.4) : clear   [gear overlap 0.0001]
-tilt  +75 (pinion +214.3) : clear   [gear overlap 0.0001]
-tilt  +90 (pinion +257.1) : clear   [gear overlap 0.0002]
-mesh residual between generation steps (tilt: overlap mm^3) -29.5:0.0001  -0.5:0.0002  30.5:0.0001  60.5:0.0001  89.5:0.0002
-engagement check (pinion +half pitch): overlap 0.4603 mm^3 -> teeth interleave
+== tilt sweep (pinion turns K = 3.000 x tilt) ==
+tilt  -20 (pinion  -60.0) : clear   [gear overlap 0.0002]
+tilt   -5 (pinion  -15.0) : clear   [gear overlap 0.0002]
+tilt  +10 (pinion  +30.0) : clear   [gear overlap 0.0002]
+tilt  +25 (pinion  +75.0) : clear   [gear overlap 0.0002]
+tilt  +40 (pinion +120.0) : clear   [gear overlap 0.0002]
+tilt  +55 (pinion +165.0) : clear   [gear overlap 0.0002]
+tilt  +70 (pinion +210.0) : clear   [gear overlap 0.0002]
+tilt  +85 (pinion +255.0) : clear   [gear overlap 0.0002]
+tilt  +90 (pinion +270.0) : clear   [gear overlap 0.0001]
+mesh residual between generation steps (tilt: overlap mm^3) -29.5:0.0001  -0.5:0.0001  30.5:0.0001  60.5:0.0001  89.5:0.0001
+engagement check (pinion +half pitch): overlap 0.5197 mm^3 -> teeth interleave
 
 == head enclosure ==
 cavity outside the head body (exposed volume)  : 0.0000 mm^3
-lens window tool x cavity (cavity opened?)    : 0.0000 mm^3
-face gear outside head body: before trim 0.0575, after trim 0.0000 mm^3
+open front x cavity (cavity opened?)          : 0.0000 mm^3
+face gear outside head body: before trim 0.2964, after trim 0.0000 mm^3
 
-== field of view: lens glass r1.3, frustum H37/V28 (16:9 and 4:3 of a 78 deg diag lens + margin) ==
+== field of view: 78 deg cone from the drawing (starts 1.3 behind the module front, pupil r 0.9); H37/V28 frustum for the surroundings ==
 FOV x head_left          0.0000 -> clear
 FOV x head_right         0.0000 -> clear
-tilt  -30 : FOV x yoke 36.915   FOV x base housing 102.045 mm^3
-tilt  -25 : FOV x yoke 14.263   FOV x base housing 43.555 mm^3
-tilt  -20 : FOV x yoke 0.289   FOV x base housing 8.830 mm^3
+FOV x light_ring         0.0000 -> clear
+FOV x ir_led_0           0.0000 -> clear
+FOV x ir_led_1           0.0000 -> clear
+FOV x ir_led_2           0.0000 -> clear
+FOV x ir_led_3           0.0000 -> clear
+IR LED 0: +-60 deg beam cut off by the head 0.0 %, by the yoke (tilt 0) 0.0 % -> clear
+IR LED 1: +-60 deg beam cut off by the head 0.0 %, by the yoke (tilt 0) 0.0 % -> clear
+IR LED 2: +-60 deg beam cut off by the head 1.1 %, by the yoke (tilt 0) 0.2 % -> clear
+IR LED 3: +-60 deg beam cut off by the head 1.1 %, by the yoke (tilt 0) 0.2 % -> clear
+tilt  -20 : FOV x yoke 0.000   FOV x base housing 1.726 mm^3
 tilt  -15 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
 tilt  -10 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
 tilt   +0 : FOV x yoke 0.000   FOV x base housing 0.000 mm^3
@@ -44,20 +51,22 @@ pan 270 : clear
 pan 300 : clear
 pan 330 : clear
 
-head_left          x -10.40..0.00  y -8.35..6.79  z 2.45..16.40
-head_right         x -0.00..4.90  y -8.35..6.79  z 2.45..16.40
-pinion_14T         x -2.40..2.40  y -2.37..2.37  z 3.75..5.25
-yoke               x -12.00..11.05  y -11.05..11.05  z -9.00..14.70
+head_left          x -10.45..0.00  y -9.55..6.41  z 2.45..20.70
+head_right         x -0.00..10.20  y -9.55..6.41  z 2.45..20.70
+pinion_16T         x -2.70..2.70  y -2.70..2.70  z 3.75..5.25
+yoke               x -12.40..12.40  y -11.05..11.05  z -9.00..15.40
 column_left        x -12.40..0.00  y -14.50..12.40  z -48.00..0.00
 column_right       x -0.00..12.40  y -14.50..12.40  z -48.00..0.00
 pcb_base           x -11.20..11.20  y -11.20..11.20  z -41.55..-40.75
-face gear volume 12.783 mm^3, solids 1
+face gear volume 13.307 mm^3, solids 1
 
 == assembly paths (straight line, rigid parts; cables and FPC excluded) ==
 sensor into right head half                clear
 pinion + inner shaft into right head half  clear
 left head half                             clear
 head screw                                 clear
+light ring from the front                  clear
+cap on the back of the flex lane           clear
 pan tube into yoke                         clear
 head + shaft down into yoke                clear
 wave washer                                clear
@@ -83,26 +92,25 @@ debug port cap                             clear
 parts without a step: V_case_body
 
 == electronics variants ==
-V enclosure  x -17.6..17.6  y -27.0..13.6  z -80.6..-11.2  (35.2 x 40.6, base height 80.6 mm, head top 97.0 mm)
+V enclosure  x -17.6..17.6  y -27.0..13.6  z -80.6..-11.2  (35.2 x 40.6, base height 80.6 mm, head top 101.3 mm)
    lowest tilt with a clear frame (60 mm frustum, column + enclosure) per pan angle: 0:-15 30:-15 60:-15 90:-15 120:-10 150:-5 180:-10 210:-5 240:-10 270:-15 300:-15 330:-15
-   cable runs (polyline): sensor flex tail 19 mm; camera USB cable 30 mm
+   cable runs (polyline): sensor flex tail 19 mm; camera USB cable 31 mm
 
 == camera flex, 6 x 90 mm ==
-module edge -> hairpin -> first fold       4.8 mm
-first fold -> second fold (to the left)    6.7 mm
+module edge -> hairpin -> first fold       4.6 mm
+first fold -> second fold (to the left)    6.8 mm
 second fold -> tilt loop                   3.0 mm
-tilt loop                                 13.0 mm
+tilt loop                                 14.2 mm
 bend + fold under the disc                 3.8 mm
 to the hub and down to the fold            8.0 mm
 fold beside the hub -> pan loop            3.0 mm
-pan loop                                  28.5 mm
+pan loop                                  29.7 mm
 pan loop -> fold at the rear wall          3.0 mm
-fold -> connector on the ISP board        15.8 mm
-total                                     89.7 mm   -> 0.3 mm spare
-45 deg folds at (from the module edge): 4.8, 11.5, 31.3, 39.3, 73.8 mm
-the pan loop still works between 26.0 and 36.0 mm, so the flex may be 2.8 mm shorter or 7.2 mm longer than 90 mm
-smallest bend radius of the moving loops: tilt 1.7 mm, pan 1.9 mm
-tilt loop  -30 : clear
+fold -> edge of the ISP board             13.4 mm
+total                                     89.4 mm   (user: 90 mm; drawing: 95.75 mm from the camera body to the edge of the ISP board)
+45 deg folds at (from the module edge): 4.6, 11.3, 32.3, 40.3, 76.0 mm
+the pan loop works between 24.0 and 38.0 mm, so a free flex length of 83.7 to 97.7 mm fits
+smallest bend radius of the moving loops: tilt 1.9 mm, pan 1.8 mm
 tilt loop  -20 : clear
 tilt loop  -10 : clear
 tilt loop   +0 : clear
@@ -136,3 +144,5 @@ pan loop +170 : clear
 fpc_head       : clear
 fpc_under_disc : clear
 fpc_out        : clear
+flex end through the left head half: clear
+flex end through the yoke disc   : clear

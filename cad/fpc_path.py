@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Camera flex (FPC, 6 mm wide, 90 mm long) - shape of its two moving loops, for micro_ptz_v6.py.
+Camera flex (FPC, 6 mm wide, about 90 mm long) - shape of its two moving loops, for micro_ptz_v6.py.
 
 The flex can only bend about the direction of its own width, so it turns corners by flat 45 deg folds:
   bottom edge of the sensor module -> hairpin, up behind the module -> fold to the left -> fold down -> TILT LOOP (width along the tilt axis) -> through the yoke disc -> fold under the disc
@@ -19,15 +19,15 @@ from scipy.optimize import minimize
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # tilt loop, y-z plane, origin on the tilt axis
-T_START = (-2.32, -3.4)          # below the second fold behind the sensor (head frame, tilt 0), heading down
-T_END = (3.0, -11.55)            # entry of the yoke disc, heading down
-T_LEN = 13.0
-TILTS = list(range(-30, 91, 10))
+T_START = (-3.72, -3.2)         # below the second fold behind the sensor (head frame, tilt 0), heading down
+T_END = (2.5, -12.75)            # entry of the yoke disc, heading down
+T_LEN = 14.2
+TILTS = list(range(-20, 91, 10))
 # pan loop, x-y plane, origin on the pan axis
-P_START = (-3.20, -3.5)          # after the fold beside the hub (yoke frame, pan 0), heading -y
-P_END = (3.0, -10.75)            # before the fold at the rear wall, heading -x
-P_LEN = 28.5
-P_RANGE = (26.0, 36.0)           # lengths of the pan loop that were checked to work: takes up the tolerance of the flex
+P_START = (-3.20, -4.0)          # after the fold beside the hub (yoke frame, pan 0), heading -y
+P_END = (2.0, -10.75)            # before the fold at the rear wall, heading -x
+P_LEN = 29.7
+P_RANGE = (24.0, 38.0)           # lengths of the pan loop that were checked to work: takes up the tolerance of the flex
 P_RI, P_RO = 3.75, 11.22
 PANS = list(range(-170, 171, 10))
 
