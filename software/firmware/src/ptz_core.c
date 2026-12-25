@@ -38,7 +38,7 @@ void ptz_cfg_default(ptz_cfg_t *c) {
     c->vmax = 30.0f;
     c->amax = 60.0f;
     c->pmin = -170.0f; c->pmax = 170.0f;
-    c->tmin = -30.0f; c->tmax = 30.0f;
+    c->tmin = PTZ_TILT_MIN; c->tmax = PTZ_TILT_MAX;
     c->kp[0] = 0.08f; c->ki[0] = 0.4f; c->kd[0] = 0.0015f;
     c->kp[1] = 0.05f; c->ki[1] = 0.25f; c->kd[1] = 0.0010f;
     c->kv[0] = 0.005f; c->kv[1] = 0.0015f;
@@ -91,8 +91,9 @@ void ptz_sensor(ptz_t *t, int s, float raw, bool ok) {
             t->cont[s] = off + wrap180(r - off);            // pan range < +-180: unambiguous
         } else {
             if (!t->sens_init[SH_P]) return;
-            float p = t->ang[SH_P];                          // |S - P| = K |tilt| < 180
-            t->cont[s] = off + p + wrap180(r - off - p);
+            // the tilt range is not centred on 0, so |S - P| can exceed 180: unwrap around its middle
+            float mid = t->ang[SH_P] + PTZ_K * PTZ_TILT_MID;
+            t->cont[s] = off + mid + wrap180(r - off - mid);
         }
         t->sens_init[s] = true;
         t->raw_last[s] = r;
@@ -496,6 +497,10 @@ void ptz_proto_line(ptz_t *t, const char *line, char *out, int n, const ptz_hook
         if (cmd[3] == '?') { reply(out, n, "OK CFG %s %g", tok[1], (double)*p); return; }
         if (!parse_f(tok[2], &a)) { reply(out, n, "ERR ARG"); return; }
         if (strstr(tok[1], "dir")) a = a < 0 ? -1.0f : 1.0f;
+        if ((!strcmp(tok[1], "tmin") || !strcmp(tok[1], "tmax")) && (a < PTZ_TILT_MIN || a > PTZ_TILT_MAX)) {
+            reply(out, n, "ERR LIMIT");                    // beyond what the head and the flex can do
+            return;
+        }
         *p = a;
         if (!strncmp(tok[1], "sdir", 4)) {                 // sensor sign changed: re-initialise
             t->sens_init[0] = t->sens_init[1] = false;

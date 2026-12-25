@@ -114,7 +114,9 @@
 <dialog id="dlgSettings">
   <form method="dialog">
     <h2>設定</h2>
-    <label class="switch"><input type="checkbox" id="setInvert"><span></span>天井に逆さ吊り（映像を180°回転）</label>
+    <div><label class="switch"><input type="checkbox" id="setInvert"><span></span>天井に逆さ吊り</label></div>
+    <div><label class="switch"><input type="checkbox" id="setCamFlip"><span></span>カメラモジュールを上下逆に取り付け</label></div>
+    <p class="note">フレキをヘッドの上から出す組み方（r6）では、モジュールが上下逆になるので「カメラモジュールを上下逆に取り付け」を入れます。先に「天井に逆さ吊り」を実際の置き方に合わせ、それでも映像が逆さまならモジュールの方を切り替えてください。</p>
     <h3>映像</h3>
     <div class="form">
       <label>WebRTC の画質 <select id="setKbps"><option value="800">低（0.8 Mbps）</option><option value="1500">標準（1.5 Mbps）</option><option value="2500">高（2.5 Mbps）</option><option value="4000">最高（4 Mbps）</option></select></label>

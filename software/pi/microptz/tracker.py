@@ -24,7 +24,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .support import click_to_angles
+from .support import click_to_angles, picture_rotated, wrap_pan
 
 log = logging.getLogger("microptz.track")
 
@@ -54,6 +54,11 @@ def _clip_box(b, W, H):
     x, y, w, h = b
     w, h = max(8, min(w, W)), max(8, min(h, H))
     return [int(min(max(0, x), W - w)), int(min(max(0, y), H - h)), int(w), int(h)]
+
+
+def _turn(b):
+    """A normalised box [x0, y0, x1, y1] in the picture turned by 180 deg."""
+    return [1 - b[2], 1 - b[3], 1 - b[0], 1 - b[1]]
 
 
 def _iou(a, b):
@@ -318,6 +323,13 @@ class Tracker:
             return
         mode, sel_box = req
         self.mode = mode
+        # Pictures are analysed the right way up (faces and people are only recognised like that), so angles in
+        # this loop are in the user frame: s * device. Boxes go in and out in the head's frame, like clicks.
+        # A change of either setting stops the tracking (app.py), so they are fixed for this run.
+        rotated, ceiling = picture_rotated(self.settings), bool(self.settings.get("invert"))
+        s = -1.0 if ceiling else 1.0
+        if ceiling and sel_box is not None:
+            sel_box = _turn(sel_box)
         self.cam.acquire("track")
         log.info("tracking: %s", mode)
         if mode == "face" and self._face is None:
@@ -357,21 +369,28 @@ class Tracker:
                 half = cv2.imdecode(buf, cv2.IMREAD_REDUCED_COLOR_2)
                 if half is None:
                     continue
+                if rotated:
+                    half = cv2.rotate(half, cv2.ROTATE_180)
                 bgr = cv2.resize(half, (half.shape[1] // 2, half.shape[0] // 2), interpolation=cv2.INTER_AREA)
             else:
                 half = None
                 bgr = cv2.imdecode(buf, cv2.IMREAD_REDUCED_COLOR_4)
                 if bgr is None:
                     continue
+                if rotated:
+                    bgr = cv2.rotate(bgr, cv2.ROTATE_180)
             gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
             H, W = gray.shape
             pose = self.link.pose_at(t_cap - self.latency)
+            pose = (s * pose[0], s * pose[1])
             still = self.link.still_for(STILL_S)
 
             # predicted image shift from the camera's own motion since the previous frame
             shift = (0.0, 0.0)
             if prev_pose is not None:
-                shift = (-(pose[0] - prev_pose[0]) / self.hfov * W, (pose[1] - prev_pose[1]) / self.vfov * H)
+                # panning moves the picture less the further the camera is tilted (cos 75 deg = 0.26)
+                shift = (-(pose[0] - prev_pose[0]) * math.cos(math.radians(pose[1])) / self.hfov * W,
+                         (pose[1] - prev_pose[1]) / self.vfov * H)
             prev_pose = pose
 
             if pending_select is not None:                 # user-drawn box, normalised [x0, y0, x1, y1]
@@ -441,7 +460,9 @@ class Tracker:
                     centering = False
                 now = time.monotonic()
                 if centering and now - last_cmd > CMD_PERIOD:
-                    tp, tt = wp + vp * LEAD_S, wt + vt * LEAD_S
+                    tp, tt = s * (wp + vp * LEAD_S), s * (wt + vt * LEAD_S)      # device frame from here on
+                    if abs(wp - pose[0]) > 90.0:           # past straight up / down: it is on the other side
+                        tp = wrap_pan(tp, *self.limits["pan"])
                     tp = min(self.limits["pan"][1], max(self.limits["pan"][0], tp))
                     tt = min(self.limits["tilt"][1], max(self.limits["tilt"][0], tt))
                     if last_tgt is None or abs(tp - last_tgt[0]) > 0.8 or abs(tt - last_tgt[1]) > 0.8 or \
@@ -474,6 +495,8 @@ class Tracker:
             if track is not None:
                 x, y, w, h = track.box
                 box = [round(x / W, 4), round(y / H, 4), round((x + w) / W, 4), round((y + h) / H, 4)]
+                if ceiling:
+                    box = [round(v, 4) for v in _turn(box)]
             self.status = {"mode": mode, "state": state, "box": box, "score": round(track.score, 2) if track else 0.0,
                            "fps": round(fps, 1), "proc_ms": round(proc_ms, 1),
                            "lost_in": (round(max(0.0, float(self.settings.get("track_lost_wait", 8.0)) -

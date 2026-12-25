@@ -45,7 +45,7 @@ class _Prof:
 
 class SimDevice:
     def __init__(self, pan=0.0, tilt=0.0):
-        self.cfg = {"vmax": 30.0, "amax": 60.0, "pmin": -170.0, "pmax": 170.0, "tmin": -30.0, "tmax": 30.0,
+        self.cfg = {"vmax": 30.0, "amax": 60.0, "pmin": -170.0, "pmax": 170.0, "tmin": -20.0, "tmax": 75.0,
                     "hold": 1.0, "sleep_ms": 2000.0}
         self.prof = [_Prof(pan), _Prof(tilt)]
         self.pos = [pan, tilt]                     # "measured" (lags the reference)
@@ -129,7 +129,7 @@ class SimDevice:
             if c == "PING":
                 return "OK PONG"
             if c == "VER?":
-                return "OK VER microptz-fw 0.1.0-sim"
+                return "OK VER microptz-fw 0.2.0-sim"
             if c == "STATE?":
                 return self.state_line()
             if c in ("GOTO", "VEL"):
@@ -188,6 +188,8 @@ class SimDevice:
                 k = t[1].lower()
                 if c == "CFG?":
                     return "OK CFG %s %g" % (k, self.cfg.get(k, 0.0))
+                if k in ("tmin", "tmax") and not -20.0 <= float(t[2]) <= 75.0:
+                    return "ERR LIMIT"
                 self.cfg[k] = float(t[2])
                 return "OK"
             if c in ("SAVE", "REBOOT"):

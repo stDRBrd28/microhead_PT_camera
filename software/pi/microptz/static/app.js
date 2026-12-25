@@ -6,7 +6,7 @@ const MODE_JA = { idle: "停止", move: "移動中", vel: "操作中", sleep: "�
 const FLAG_JA = { driver_fault: "ドライバ異常", stall_pan: "パン拘束", stall_tilt: "チルト拘束", sensor_pan: "パンセンサ",
   sensor_tilt: "チルトセンサ", limit: "可動端", not_calibrated: "未校正" };
 
-let info = { hfov: 66, vfov: 40, limits: { pan: [-170, 170], tilt: [-30, 30] }, settings: { speed: 30, invert: false } };
+let info = { hfov: 66, vfov: 40, limits: { pan: [-170, 170], tilt: [-20, 75] }, settings: { speed: 30, invert: false } };
 let state = null;
 let presets = [];
 let ws = null;
@@ -196,7 +196,9 @@ function imageRect() {
   const w = iw * s, h = ih * s;
   return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, w, h, stage: r };
 }
-function toCam(clientX, clientY) {                        // client px -> camera frame 0..1 (undo the 180 deg view)
+// the raw picture is upside down when hanging from the ceiling or with the module fitted upside down, not with both
+const rotated = () => !!info.settings.invert !== !!info.settings.cam_flip;
+function toCam(clientX, clientY) {                        // client px -> frame of the head 0..1 (however the module sits)
   const q = imageRect();
   let x = (clientX - q.left) / q.w, y = (clientY - q.top) / q.h;
   if (info.settings.invert) { x = 1 - x; y = 1 - y; }
@@ -462,6 +464,7 @@ function applyPrivacy(on) {
 // ------------------------------------------------------------------ settings dialog
 $("btnSettings").onclick = () => {
   $("setInvert").checked = !!info.settings.invert;
+  $("setCamFlip").checked = !!info.settings.cam_flip;
   $("setKbps").value = info.settings.stream_kbps;
   showRtcInfo();
   showRecSettings();
@@ -469,12 +472,15 @@ $("btnSettings").onclick = () => {
     `画角 水平 ${info.hfov}° / 垂直 ${info.vfov}°\n可動範囲 パン ${info.limits.pan.join("〜")}° / チルト ${info.limits.tilt.join("〜")}°`;
   $("dlgSettings").showModal();
 };
-$("setInvert").addEventListener("change", guard(async (e) => {
-  info.settings = await api("/api/settings", "PUT", { invert: e.target.checked });
-  $("stage").classList.toggle("inverted", info.settings.invert);
-  presets = await api("/api/presets"); renderPresets();
+const setMount = guard(async () => {
+  info.settings = await api("/api/settings", "PUT", { invert: $("setInvert").checked, cam_flip: $("setCamFlip").checked });
+  $("stage").classList.toggle("inverted", rotated());
+  info = await api("/api/info");                                // the tilt range is mirrored too
+  presets = await api("/api/presets"); renderPresets(); drawMap();
   renderRec();
-}));
+});
+$("setInvert").addEventListener("change", setMount);
+$("setCamFlip").addEventListener("change", setMount);
 $("setKbps").addEventListener("change", guard(async (e) => {
   info.settings = await api("/api/settings", "PUT", { stream_kbps: +e.target.value });
 }));
@@ -525,7 +531,7 @@ async function loadRec(day) {
 function scheduleLoadRec() { clearTimeout(recLoadTimer); recLoadTimer = setTimeout(guard(() => loadRec(recDay)), 400); }
 function renderRec() {
   const box = $("recList");
-  box.classList.toggle("inverted", !!info.settings.invert);
+  box.classList.toggle("inverted", rotated());
   box.innerHTML = "";
   if (!recEvents.length) {
     const e = document.createElement("div");
@@ -604,7 +610,7 @@ function openPlayer(ev) {
   play.ev = ev; play.pos = 0;
   $("playTitle").textContent = `${(recDay || "").replace(/-/g, "/")} ${hms(ev.start)}  ${KIND_JA[ev.kind] || ev.kind}  ${dur(ev.duration)}` +
     `  パン ${fmt(ev.pan)} / チルト ${fmt(ev.tilt)}`;
-  $("playStage").classList.toggle("inverted", !!info.settings.invert);
+  $("playStage").classList.toggle("inverted", rotated());
   $("playKeep").checked = ev.keep;
   $("playSeek").max = ev.duration;
   const i = recEvents.findIndex((e) => e.id === ev.id);
@@ -815,7 +821,7 @@ function connectWs() {
   $("trackSpeed").value = info.settings.track_speed;
   $("trackSpeedOut").textContent = info.settings.track_speed + "°/s";
   $("lostWait").value = info.settings.track_lost_wait;
-  $("stage").classList.toggle("inverted", !!info.settings.invert);
+  $("stage").classList.toggle("inverted", rotated());
   fitMap();
   renderPresets();
   connectWs();

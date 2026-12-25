@@ -27,7 +27,7 @@ def setup(start_pan):
     link.start()
     cam = SimCamera(dev, HFOV, VFOV)
     settings = {"track_speed": 20.0, "track_lost_wait": 8.0}
-    tr = Tracker(link, cam, HFOV, VFOV, settings, {"pan": [-170, 170], "tilt": [-30, 30]}, latency=0.0)
+    tr = Tracker(link, cam, HFOV, VFOV, settings, {"pan": [-170, 170], "tilt": [-20, 75]}, latency=0.0)
     t0 = time.monotonic()
     while not link.connected and time.monotonic() - t0 < 5:
         time.sleep(0.05)

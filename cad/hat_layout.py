@@ -95,13 +95,15 @@ PI = [
     ("PI_CSI", "CSI (未使用)", "conn", 0.0, 4.0, 7.5, 22.5, -5.5, -4.3),
 ]
 
-# ISP/USB board of the camera (NOT measured: 26 x 20 assumed). Local frame (a, b, c): a 0..26 along the
-# width, b 0..20 (b = 0: MIPI FPC edge), c = 0 PCB bottom.
-ISP_A, ISP_B = 26.0, 20.0
+# ISP/USB board of the camera, from the module's drawing (26 x 14, PCB 1.0, 4.0 high in all). Local frame (a, b, c):
+# b = 0 is the edge with the flex connector, c = 0 PCB back; a runs along the width so that, seen from the component side with
+# the flex on top, a = 26 is on the LEFT (the USB connector side).
+ISP_A, ISP_B = 26.0, 14.0
 ISP = [
-    ("ISP_pcb", "カメラISP/USB基板（寸法仮定）", "isp", 0.0, ISP_A, 0.0, ISP_B, 0.0, 1.0),
-    ("ISP_chip", "ISP", "chip", 8.0, 18.0, 5.0, 15.0, 1.0, 2.2),
-    ("ISP_sh5", "USB JST-SH 5P (1.0mm)", "conn", 21.75, 26.0, 6.0, 14.0, 1.0, 3.95),
+    ("ISP_pcb", "カメラISP/USB基板 26×14", "isp", 0.0, ISP_A, 0.0, ISP_B, 0.0, 1.0),
+    ("ISP_chip", "ISP（部品の高さは仮定）", "chip", 7.0, 15.0, 8.2, 13.2, 1.0, 1.8),
+    ("ISP_mipi", "カメラ FPC の受け口 24P 0.5mm フリップロック", "conn", 0.97, 17.47, 0.0, 6.7, 1.0, 3.2),
+    ("ISP_sh5", "USB 5P 1.0mm（差込口は下辺）", "conn", 18.4, 25.5, 9.85, 14.0, 1.0, 4.0),
 ]
 
 PINMAP = [

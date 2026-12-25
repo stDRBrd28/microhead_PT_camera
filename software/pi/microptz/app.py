@@ -21,7 +21,7 @@ from .link import DeviceError, Link, serial_opener
 from .notify import DEFAULT_NOTIFY, Notifier, masked, merge, random_topic
 from .recorder import AviReader, Recorder, Watcher
 from .support import (DEFAULT_SETTINGS, JsonStore, Sessions, check_password, click_to_angles,
-                      system_status)
+                      system_status, upright_jpeg, wrap_pan)
 from .webrtc import SID_RE, WebRTC
 
 log = logging.getLogger("microptz")
@@ -69,6 +69,7 @@ class LoginReq(BaseModel):
 class SettingsReq(BaseModel):
     speed: float | None = Field(default=None, ge=2, le=90)
     invert: bool | None = None
+    cam_flip: bool | None = None
     patrol_dwell: float | None = Field(default=None, ge=2, le=600)
     track_speed: float | None = Field(default=None, ge=2, le=60)
     track_lost_wait: float | None = Field(default=None, ge=0, le=300)
@@ -100,7 +101,7 @@ class Controller:
         self.cfg = cfg
         self.settings = JsonStore(data_dir / "settings.json", DEFAULT_SETTINGS)
         self.presets = JsonStore(data_dir / "presets.json", {})
-        self.limits = {"pan": [-170.0, 170.0], "tilt": [-30.0, 30.0]}
+        self.limits = {"pan": [-170.0, 170.0], "tilt": [-20.0, 75.0]}      # device frame
         self.privacy = False
         self._privacy_return: tuple[float, float] | None = None
         self.patrol_task: asyncio.Task | None = None
@@ -121,9 +122,19 @@ class Controller:
     def from_dev(self, pan, tilt):
         return pan * self.sign, tilt * self.sign
 
+    def user_limits(self):
+        """The tilt range is not symmetric: hanging upside down, -20..75 becomes -75..20."""
+        if self.sign > 0:
+            return self.limits
+        return {k: [-hi, -lo] for k, (lo, hi) in self.limits.items()}
+
+    @staticmethod
+    def _clamp(pan, tilt, limits):
+        (p0, p1), (t0, t1) = limits["pan"], limits["tilt"]
+        return min(p1, max(p0, pan)), min(t1, max(t0, tilt))
+
     def clamp_user(self, pan, tilt):
-        (p0, p1), (t0, t1) = self.limits["pan"], self.limits["tilt"]
-        return min(p1, max(p0, pan)), min(t1, max(t0, tilt))     # limits are symmetric
+        return self._clamp(pan, tilt, self.user_limits())
 
     async def dev(self, fn, *args):
         try:
@@ -169,6 +180,7 @@ class Controller:
         st = self.link.state
         c = self.cfg["camera"]
         pan, tilt = click_to_angles(x, y, st.pan, st.tilt, c["hfov"], c["vfov"])   # device frame
+        pan = wrap_pan(pan, *self.limits["pan"])
         return await self.goto_user(*self.from_dev(pan, tilt))
 
     async def vel_user(self, pan_rate, tilt_rate):
@@ -252,7 +264,8 @@ class Controller:
         else:
             self.privacy = False
             if self._privacy_return:
-                await self.dev(self.link.goto, *self._privacy_return, self.settings.data["speed"])
+                back = self._clamp(*self._privacy_return, self.limits)   # a measured pose may read just outside
+                await self.dev(self.link.goto, *back, self.settings.data["speed"])
 
     # ---------------------------------------------------------------- status
     def state_msg(self):
@@ -287,7 +300,8 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
     except ImportError as e:
         log.warning("tracking disabled: %s (install OpenCV 4.x, see README)", e)
         MODES = ("off",)
-    ctl.notifier = Notifier(JsonStore(data_dir / "notify.json", DEFAULT_NOTIFY, private=True))
+    ctl.notifier = Notifier(JsonStore(data_dir / "notify.json", DEFAULT_NOTIFY, private=True),
+                            prepare=lambda jpg: upright_jpeg(jpg, ctl.settings.data))
     watcher = Watcher(camera, link, ctl.settings.data, ctl.tracker)
     rec_dir = Path(cfg.get("recording", {}).get("dir") or data_dir / "rec")
     ctl.recorder = rec = Recorder(camera, link, ctl.settings.data, rec_dir, watcher, ctl.notifier,
@@ -458,6 +472,7 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
             jpg = await camera.snapshot()
         except Exception as e:
             raise HTTPException(502, f"camera: {e}")
+        jpg = await asyncio.to_thread(upright_jpeg, jpg, ctl.settings.data)
         name = time.strftime("microptz_%Y%m%d_%H%M%S.jpg")
         return Response(jpg, media_type="image/jpeg", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
@@ -466,7 +481,7 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
     async def info():
         c = cfg["camera"]
         return {"version": __version__, "firmware": link.version, "sim": sim, "auth": bool(pw_hash),
-                "hfov": c["hfov"], "vfov": c["vfov"], "limits": ctl.limits, "settings": ctl.settings.data,
+                "hfov": c["hfov"], "vfov": c["vfov"], "limits": ctl.user_limits(), "settings": ctl.settings.data,
                 "webrtc": webrtc_info()}
 
     @app.get("/api/state")
@@ -500,6 +515,8 @@ def create_app(cfg: dict, link: Link, camera, data_dir: Path, sim: bool = False)
     async def put_settings(req: SettingsReq):
         new = req.model_dump(exclude_none=True)
         restart = "stream_kbps" in new and new["stream_kbps"] != ctl.settings.data.get("stream_kbps")
+        if any(k in new and new[k] != ctl.settings.data.get(k) for k in ("invert", "cam_flip")):
+            ctl.stop_tracking()                            # it holds a template of the old orientation
         for k, v in new.items():
             ctl.settings.data[k] = v
         ctl.settings.save()
